@@ -1,9 +1,8 @@
 // Keep recording within reach while making room to read on small screens.
-export function setupQuickActions() {
+export function setupQuickActions(mobile) {
   const actions = document.querySelector('#quick-actions');
   const toggle = document.querySelector('.quick-actions-toggle');
   if (!actions || !toggle) return;
-  const mobile = window.matchMedia('(max-width: 620px)');
   let lastY = window.scrollY, upwardDistance = 0, idleTimer;
   function expand() {
     clearTimeout(idleTimer);

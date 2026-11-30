@@ -56,7 +56,14 @@ for(const [id,direction] of [['#previous-medication-plan',-1],['#next-medication
     renderMedicationReference();
   });
 }
-setupQuickActions();
+// iPadOS Safari can identify itself as macOS when requesting a desktop site.
+const isIPad = /iPad/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mobileHome = window.matchMedia(isIPad ? 'all' : '(max-width: 620px)');
+const syncMobileHome = () => document.body.classList.toggle('mobile-home', mobileHome.matches);
+syncMobileHome();
+mobileHome.addEventListener('change', syncMobileHome);
+setupQuickActions(mobileHome);
 let referencesController = null;
 let lastReferenceTab = 'vaccines';
 function renderHomeView() {
@@ -90,7 +97,7 @@ $('.home-tabs').addEventListener('keydown',event=>{
   const target=buttons[index];target.focus();if(target.dataset.homeView)target.click();
 });
 window.addEventListener('hashchange',renderHomeView);renderHomeView();
-setupMobileNavigation({ shell: $('.shell'), tabs: $('.home-tabs') });
+setupMobileNavigation({ shell: $('.shell'), tabs: $('.home-tabs'), mobile: mobileHome });
 function escapeHtml(value) { return value.replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char])); }
 function relativeHours(ms) { const mins = Math.max(1, Math.round(ms / 60000)); return mins < 60 ? `${mins} 分钟` : `${Math.floor(mins / 60)} 小时${mins % 60 ? ` ${mins % 60} 分钟` : ''}`; }
 function feedingInterval(ms) {

@@ -1,5 +1,5 @@
 // Observe content swipes without consuming native scrolling or edge navigation.
-export function setupMobileNavigation({ shell, tabs, mobile = window.matchMedia('(max-width: 620px)'), viewport = window, blocked = () => document.querySelector('dialog[open], .settings-drawer[aria-hidden="false"]'), selection = () => window.getSelection()?.toString() }) {
+export function setupMobileNavigation({ shell, tabs, mobile, viewport = window, blocked = () => document.querySelector('dialog[open], .settings-drawer[aria-hidden="false"]'), selection = () => window.getSelection()?.toString() }) {
   const desktopPosition = document.createComment('desktop navigation position');
   tabs.before(desktopPosition);
   const placeTabs = () => {
