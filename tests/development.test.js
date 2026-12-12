@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { developmentReference, developmentStages } from '../public/development-data.js';
 import { developmentAssessmentSource, developmentAssessmentStages } from '../public/development-assessment-data.js';
-import { developmentAssessmentOutcome, developmentWindow, notifyDevelopment } from '../public/development.js';
+import { developmentAssessmentOutcome, developmentStageContext, developmentWindow, notifyDevelopment } from '../public/development.js';
 import { homeObservation, observationPrompts } from '../public/development-prompts.js';
+import { createAssessmentSaves } from '../public/development-assessment-save.js';
 
 const localDate = value => new Date(`${value}T12:00:00`);
 const storageFixture = () => {
@@ -131,4 +132,33 @@ test('已持久化节点跨刷新跳过，未到节点不发，失败可重试�
   const blocked = { birthday: '2025-02-21', now: localDate('2025-05-21'), storage: { getItem() { throw new Error(); }, setItem() { throw new Error(); } }, notify: () => {} };
   assert.equal(notifyDevelopment(blocked), true);
   assert.equal(notifyDevelopment(blocked), false);
+});
+
+test('自评保存保留失败快照、按月龄串行并支持直接重试', async () => {
+  const calls = [];
+  let fail = true;
+  const states = [];
+  const saves = createAssessmentSaves(async snapshot => {
+    calls.push(snapshot);
+    if (fail) {
+      fail = false;
+      throw new Error('网络失败');
+    }
+  }, (ageMonths, birthday) => states.push([ageMonths, birthday, saves.get(ageMonths, birthday)?.status]));
+  const first = saves.save({ ageMonths: 6, birthday: '2026-01-01', responses: ['yes', 'no', 'unsure', 'yes', 'yes'] });
+  await assert.rejects(first, /网络失败/);
+  assert.equal(saves.get(6, '2026-01-01').status, 'error');
+  assert.deepEqual(saves.get(6, '2026-01-01').snapshot.responses, ['yes', 'no', 'unsure', 'yes', 'yes']);
+  await saves.retry(6, '2026-01-01');
+  assert.equal(saves.get(6, '2026-01-01').status, 'saved');
+  assert.equal(saves.get(6, '2026-01-01').snapshot, undefined);
+  assert.equal(calls.length, 2);
+  assert.ok(states.some(state => state[2] === 'error'));
+  assert.ok(states.some(state => state[2] === 'saved'));
+});
+test('发育阶段语义区分当前、下一节点和历史节点', () => {
+  assert.equal(developmentStageContext(1, 3, 3), 'next');
+  assert.equal(developmentStageContext(3, 3, 3), 'current');
+  assert.equal(developmentStageContext(6, 3, 3), 'history');
+  assert.equal(developmentStageContext(null, 3, 3), 'none');
 });

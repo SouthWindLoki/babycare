@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  Babycare 是一个需要把工单、需求规格、代码和测试保持一致的项目。
+  openspec/specs/ 保存已确认的产品行为，openspec/changes/ 保存当前变更的 proposal、spec delta、design 和 tasks。
+  当前哄睡音频变更只涉及播放时默认单曲循环、音频资源位于项目目录并可后续上传 GitHub。
+  已上线歌曲、历史候选和来源资料不得自动扩大本次范围，除非当前工单和本人最新确认明确包含它们。
+
+rules:
+  proposal:
+    - 明确写出当前工单版本、需求来源和 out of scope。
+    - 不得从历史工单、旧 PRD 或来源清单推断新增曲目。
+  specs:
+    - 每个行为至少包含一个可执行的场景。
+  tasks:
+    - 每项任务标注对应的 spec 或验收标准。
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

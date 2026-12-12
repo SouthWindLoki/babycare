@@ -1,5 +1,7 @@
 data
 node_modules
+public/daisyui.css
+public/fonts/wenkai
 .git
 README.md
 work

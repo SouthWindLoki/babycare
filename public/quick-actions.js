@@ -1,9 +1,40 @@
+function setupQuickActionHover(actions, mobile) {
+  const desktopHover = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const shortcuts = actions.querySelectorAll('a[data-record]');
+
+  function syncHover() {
+    const enabled = desktopHover.matches && !mobile.matches;
+    for (const shortcut of shortcuts) {
+      if (enabled && !shortcut.firstElementChild.matches('.quick-action-surface')) {
+        const surface = document.createElement('span');
+        surface.className = 'quick-action-surface';
+        surface.append(...shortcut.childNodes);
+        shortcut.append(surface);
+
+        // DaisyUI places the eight hover regions around the center of the card.
+        // Keep each region inside the link so clicking it opens the same record.
+        for (let region = 0; region < 8; region++) {
+          const zone = document.createElement('span');
+          zone.className = 'quick-action-hover-zone';
+          zone.setAttribute('aria-hidden', 'true');
+          shortcut.append(zone);
+        }
+      }
+      shortcut.classList.toggle('bc-hover-3d', enabled);
+    }
+  }
+
+  syncHover();
+  desktopHover.addEventListener('change', syncHover);
+  mobile.addEventListener('change', syncHover);
+}
+
 // Keep recording within reach while making room to read on small screens.
-export function setupQuickActions() {
+export function setupQuickActions(mobile) {
   const actions = document.querySelector('#quick-actions');
   const toggle = document.querySelector('.quick-actions-toggle');
   if (!actions || !toggle) return;
-  const mobile = window.matchMedia('(max-width: 620px)');
+  setupQuickActionHover(actions, mobile);
   let lastY = window.scrollY, upwardDistance = 0, idleTimer;
   function expand() {
     clearTimeout(idleTimer);
@@ -15,7 +46,9 @@ export function setupQuickActions() {
   }
   function collapse() {
     // Never move an action away from someone using the keyboard.
-    if (actions.contains(document.activeElement) || document.querySelector('dialog[open]')) return;
+    const focusedAction = document.activeElement;
+    if ((actions.contains(focusedAction) && focusedAction.matches(':focus-visible')) ||
+        document.querySelector('dialog[open]')) return;
     document.body.classList.add('quick-actions-collapsed');
     actions.inert = true;
     toggle.hidden = false;

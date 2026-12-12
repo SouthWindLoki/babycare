@@ -1,10 +1,14 @@
 import { setupQuickActions } from '/quick-actions.js';
+import { setupRecordDrawer } from '/record-drawer.js';
 import { setupMobileNavigation } from '/mobile-navigation.js';
+import { mountSoothingPlayer } from '/soothing-audio.js';
+import { mountSoothingFlow } from '/soothing-flow.js';
 import { initReferences } from '/references.js';
 import { developmentWindow, notifyDevelopment } from '/development.js';
 import { homeObservation } from '/development-prompts.js';
-import { feedingValue, exportFeedingAmount, feedingMethodIcons, updatePlanControls, getPlanFeedingType, setPlanFeedingType } from '/feeding-options.js';
+import { feedingValue, exportFeedingAmount, feedingMethodIcons, updateFeedingAmount, updatePlanControls, getPlanFeedingType, setPlanFeedingType } from '/feeding-options.js';
 import { abnormalCategories, abnormalDetails } from '/abnormal-options.js';
+import { temperatureStatus } from '/temperature-status.js';
 import { milkReference, completedMonths } from '/nutrition.js';
 import { trendKeys, trendQuery, trendValue, growthTrendDate } from '/trends.js';
 import { assessGrowth, chartReferenceForDate, growthPercentilePoints } from '/growth-assessment.js';
@@ -13,6 +17,9 @@ import { growthChange } from '/growth-changes.js';
 import { formatNursingDuration } from '/nursing-timer.js';
 import { stoolColor } from '/stool-colors.js';
 import { $, localInputValue, formatDate, formatDayLabel, formatTime, showToast, api, babyAge } from '/shared.js';
+import { icon, mountIcons } from '/icons.js';
+mountIcons(document);
+
 const state = { records: [], stools: [], diapers: [], medications: [], medicationPlans: [], weights: [], lengths: [], summary: null, intervalHours: 3, amountMl: 120, feedingType: 'formula', breastMethod:'direct', formulaBrand: '', formulaStage: 1, baby: null, filter: 'all', logs: { records: [], weights: [], lengths: [], abnormalities: [], stools: [], diapers: [], medications: [] } };
 let notifiedAt = null;
 let selectedMedicationPlanId = null;
@@ -56,15 +63,40 @@ for(const [id,direction] of [['#previous-medication-plan',-1],['#next-medication
     renderMedicationReference();
   });
 }
-setupQuickActions();
+// iPadOS Safari can identify itself as macOS when requesting a desktop site.
+const isIPad = /iPad/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mobileHome = window.matchMedia(isIPad ? 'all' : '(max-width: 620px)');
+const homeIntro = $('.home-intro');
+const taskReminders = $('.task-reminders');
+const observationReminder = $('#development-reminder');
+const observationForm = $('#development-observation-form');
+function syncMobileHome() {
+  document.body.classList.toggle('mobile-home', mobileHome.matches);
+  if (mobileHome.matches) {
+    taskReminders.after(observationReminder, observationForm);
+  } else if (observationReminder.parentElement !== homeIntro) {
+    homeIntro.append(observationReminder);
+    homeIntro.after(observationForm);
+  }
+}
+syncMobileHome();
+mobileHome.addEventListener('change', syncMobileHome);
+setupQuickActions(mobileHome);
 let referencesController = null;
+let soothingPlayer = null;
+let soothingFlow = null;
 let lastReferenceTab = 'vaccines';
+const homeViews = ['overview', 'records', 'references', 'soothing-flow', 'soothing-audio'];
+const homeTabs = $('.home-tabs');
+const homeButtons = [...homeTabs.querySelectorAll('[data-home-view]')];
 function renderHomeView() {
   const [requestedView, requestedCategory] = location.hash.slice(1).split('/');
-  const view = ['overview', 'records', 'references'].includes(requestedView) ? requestedView : 'overview';
+  const view = homeViews.includes(requestedView) ? requestedView : 'overview';
+  if (document.body.dataset.homeView === 'soothing-flow' && view !== 'soothing-flow') soothingFlow?.leave();
   document.body.dataset.homeView = view;
-  for (const name of ['overview', 'records', 'references']) $(`#${name}-panel`).hidden = name !== view;
-  document.querySelectorAll('[data-home-view]').forEach(button => {
+  for (const name of homeViews) $(`#${name}-panel`).hidden = name !== view;
+  homeButtons.forEach(button => {
     const active = button.dataset.homeView === view;
     button.setAttribute('aria-selected', String(active));
     button.tabIndex = active ? 0 : -1;
@@ -74,23 +106,27 @@ function renderHomeView() {
     referencesController ??= initReferences($('#references-panel'));
     referencesController.selectTab(lastReferenceTab, false);
   }
+  if (view === 'soothing-audio') soothingPlayer ??= mountSoothingPlayer($('#soothing-audio-panel'));
+  else soothingPlayer?.pause();
+  if (view === 'soothing-flow') soothingFlow ??= mountSoothingFlow($('#soothing-flow-panel'));
 }
-$('.home-tabs').addEventListener('click', event => {
+homeTabs.addEventListener('click', event => {
   const button = event.target.closest('[data-home-view]');
   if (!button) return;
   location.hash = button.dataset.homeView === 'references' ? `references/${lastReferenceTab}` : button.dataset.homeView;
   renderHomeView();
 });
-$('.home-tabs').addEventListener('keydown',event=>{
+homeTabs.addEventListener('keydown',event=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   event.preventDefault();
-  const buttons=[...document.querySelectorAll('[data-home-view]')];
-  const current=buttons.indexOf(document.activeElement);
-  const index=event.key==='Home'?0:event.key==='End'?buttons.length-1:(current+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
-  const target=buttons[index];target.focus();if(target.dataset.homeView)target.click();
+  const current=homeButtons.indexOf(document.activeElement);
+  const index=event.key==='Home'?0:event.key==='End'?homeButtons.length-1:
+    (current+(event.key==='ArrowRight'?1:-1)+homeButtons.length)%homeButtons.length;
+  homeButtons[index].focus();
+  homeButtons[index].click();
 });
 window.addEventListener('hashchange',renderHomeView);renderHomeView();
-setupMobileNavigation({ shell: $('.shell'), tabs: $('.home-tabs') });
+setupMobileNavigation({ shell: $('.shell'), tabs: homeTabs, mobile: mobileHome });
 function escapeHtml(value) { return value.replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char])); }
 function relativeHours(ms) { const mins = Math.max(1, Math.round(ms / 60000)); return mins < 60 ? `${mins} 分钟` : `${Math.floor(mins / 60)} 小时${mins % 60 ? ` ${mins % 60} 分钟` : ''}`; }
 function feedingInterval(ms) {
@@ -135,9 +171,11 @@ function render() {
   renderMedicationReference();
 
   $('#today-label').textContent = new Intl.DateTimeFormat('zh-CN', {year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date());
-  $('#dashboard-title').textContent = baby?.name ? `${baby.name}的今天` : '宝宝的今天';
+  $('#dashboard-title').textContent = baby?.name || '宝宝';
   $('#brand-name').textContent = baby?.name ? `${baby.name}日常` : '宝宝日常';
-  $('#baby-age').textContent = baby?.birthday ? `出生 ${babyAge(baby.birthday)} · 一天一点，小小成长。` : '在宝宝档案里填上名字和生日，开启专属记录。';
+  $('#baby-age').textContent = babyAge(baby?.birthday) || '未填写';
+  $('#baby-height').textContent = lengths.length ? `${(lengths[0].length_mm / 10).toFixed(1)} 厘米` : '未记录';
+  $('#baby-weight').textContent = weights.length ? `${(weights[0].weight_grams / 500).toFixed(2)} 斤` : '未记录';
   const averageInterval=summary?.last24HoursAverageIntervalHours;
   $('#today-average').textContent = Number.isFinite(averageInterval) ? `平均每 ${averageInterval.toFixed(1)} 小时喂一次` : '记录两次喂奶后显示平均间隔';
   $('#last24-amount').textContent=summary?.last24HoursAmount??0;
@@ -288,12 +326,25 @@ function renderLogs() {
     ...state.logs.stools.map(r => ({...r, type:'stool', at:r.occurred_at, label:'便便', value:stoolColor(r.color).label, colorSwatch:stoolColor(r.color).swatch, note:r.note})),
     ...state.logs.diapers.map(r => ({...r, type:'diaper', at:r.occurred_at, label:r.diaper_type==='wet'?'湿尿布':'尿布记录', value:r.diaper_type==='wet'?'因尿液浸湿更换':'旧记录，类型未记录', note:r.note})),
     ...state.logs.medications.map(r => ({...r, type:'medication', at:r.occurred_at, label:'用药', value:r.medicines.map(item=>item.dose?`${item.name} ${item.dose}${item.unit?` ${item.unit}`:''}`:item.name).join('、'), note:r.note, has_photo:r.has_photo})),
-    ...state.logs.abnormalities.map(r => ({...r, type:'abnormal', at:r.occurred_at, label:'异常', value:r.observations.map(item=>abnormalCategories.find(category=>category.id===item.category)?.label||'异常').join('、'), details:abnormalDetails(r.observations), note:r.note}))
+    ...state.logs.abnormalities.map(r => {
+      const measured = r.observations[0];
+      if (measured?.category === 'temperature') {
+        const site = measured.customMeasurementSite ? '' : measured.measurementSite;
+        return {...r, type:'temperature', at:r.occurred_at, label:'体温',
+          value:`${Number(measured.temperatureC).toFixed(1)} °C · ${measured.measurementSite}`,
+          temperatureStatus:temperatureStatus(site, measured.temperatureC)};
+      }
+      return {...r, type:'abnormal', at:r.occurred_at, label:'异常',
+        value:r.observations.map(item=>abnormalCategories.find(category=>category.id===item.category)?.label||'异常').join('、'),
+        details:abnormalDetails(r.observations)};
+    })
   ].filter(r => state.filter === 'all' || r.type === state.filter).sort((a,b) => new Date(b.at)-new Date(a.at));
   $('#record-list').innerHTML = logs.length ? logs.map(r => `<article class="daily-log log-${r.type}">
-    <span class="log-symbol" aria-hidden="true">${r.type === 'feeding' ? (feedingMethodIcons[r.feeding_method] || '🍼') : r.type === 'weight' ? '⚖️' : r.type === 'stool' ? '💩' : r.type === 'length' ? '📏' : r.type === 'abnormal' ? '🩺' : r.type === 'medication' ? '💊' : '<img src="/diaper.svg" alt="">'}</span>
-    <div class="log-content"><div class="log-title"><strong>${r.label}</strong><span${r.type === 'stool' ? ' class="stool-log-color"' : ''}>${r.colorSwatch ? `<i class="stool-swatch" style="--stool-color:${r.colorSwatch}" aria-hidden="true"></i>` : ''}${escapeHtml(r.value)}</span></div><p class="log-date">${formatDate(r.at)}${r.type === 'weight' ? ' · 当天称重' : r.type === 'length' ? ' · 当天测量' : ` · ${formatTime(r.at)}`}</p>${r.type === 'feeding' && r.interval !== undefined ? `<p class="log-interval">距上次喂奶 ${feedingInterval(r.interval)}</p>` : ''}${r.change ? `<p class="log-growth-change${r.change.comparable ? ' has-comparison' : ''}"><span>${escapeHtml(r.change.label)}</span></p>` : ''}${r.details ? `<div class="abnormal-log-details">${r.details.map(detail=>`<p>${escapeHtml(detail)}</p>`).join('')}</div>` : ''}${r.note ? `<p class="log-note">${escapeHtml(r.note)}</p>` : ''}${r.type === 'stool' && r.has_photo ? `<button type="button" class="photo-thumb" data-photo="${r.id}" aria-label="查看这次便便的照片"><img src="/api/stools/${r.id}/photo" alt="便便照片缩略图" loading="lazy"><span>查看照片 ↗</span></button>` : ''}${r.type === 'abnormal' && r.has_photo ? `<button type="button" class="photo-thumb" data-abnormal-photo="${r.id}" aria-label="查看这次异常的照片"><img src="/api/abnormalities/${r.id}/photo" alt="异常照片缩略图" loading="lazy"><span>查看照片 ↗</span></button>` : ''}${r.type === 'medication' && r.has_photo ? `<button type="button" class="photo-thumb" data-medication-photo="${r.id}" aria-label="查看这次用药的照片"><img src="/api/medications/${r.id}/photo" alt="用药照片缩略图" loading="lazy"><span>查看照片 ↗</span></button>` : ''}</div>
-    <div class="log-actions"><a class="secondary-button edit-log" href="/${r.type}.html?edit=${r.id}" aria-label="编辑${formatDate(r.at)}的${r.label}记录">编辑</a><button class="delete-log" type="button" data-type="${r.type}" data-delete="${r.id}" aria-label="删除${formatDate(r.at)}的${r.label}记录">删除</button></div>
+    <span class="log-symbol" aria-hidden="true">${icon(r.type === 'feeding' ? (feedingMethodIcons[r.feeding_method] || 'feeding') : r.type)}</span>
+    <div class="log-content"><div class="log-title"><strong>${r.label}</strong><span${r.type === 'stool' ? ' class="stool-log-color"' : ''}>${r.colorSwatch ? `<i class="stool-swatch" style="--stool-color:${r.colorSwatch}" aria-hidden="true"></i>` : ''}${escapeHtml(r.value)}</span></div><p class="log-date">${formatDate(r.at)}${r.type === 'weight' ? ' · 当天称重' : r.type === 'length' ? ' · 当天测量' : ` · ${formatTime(r.at)}`}</p>${r.type === 'feeding' && r.interval !== undefined ? `<p class="log-interval">距上次喂奶 ${feedingInterval(r.interval)}</p>` : ''}${r.change ? `<p class="log-growth-change${r.change.comparable ? ' has-comparison' : ''}"><span>${escapeHtml(r.change.label)}</span></p>` : ''}${r.type === 'temperature' ? (r.temperatureStatus
+      ? `<p class="temperature-reading temperature-log-status" data-level="${r.temperatureStatus.level}"><span class="temperature-face" aria-hidden="true">${r.temperatureStatus.face}</span><strong>${r.temperatureStatus.text}</strong></p>`
+      : '<p class="temperature-log-unrated">实测值请参考体温计说明书</p>') : ''}${r.details ? `<div class="abnormal-log-details">${r.details.map(detail=>`<p>${escapeHtml(detail)}</p>`).join('')}</div>` : ''}${r.note ? `<p class="log-note bc-card bc-card-border bg-base-200 text-base-content">${escapeHtml(r.note)}</p>` : ''}${r.type === 'stool' && r.has_photo ? `<button type="button" class="photo-thumb" data-photo="${r.id}" aria-label="查看这次便便的照片"><img src="/api/stools/${r.id}/photo" alt="便便照片缩略图" loading="lazy"><span>查看照片 ↗</span></button>` : ''}${['abnormal', 'temperature'].includes(r.type) && r.has_photo ? `<button type="button" class="photo-thumb" data-abnormal-photo="${r.id}" data-photo-label="${r.label}" aria-label="查看这次${r.label}的照片"><img src="/api/abnormalities/${r.id}/photo" alt="${r.label}照片缩略图" loading="lazy"><span>查看照片 ↗</span></button>` : ''}${r.type === 'medication' && r.has_photo ? `<button type="button" class="photo-thumb" data-medication-photo="${r.id}" aria-label="查看这次用药的照片"><img src="/api/medications/${r.id}/photo" alt="用药照片缩略图" loading="lazy"><span>查看照片 ↗</span></button>` : ''}</div>
+    <div class="log-actions"><a class="secondary-button edit-log" href="/${r.type}.html?edit=${r.id}" aria-label="编辑${formatDate(r.at)}的${r.label}记录">编辑</a><button class="delete-log button-danger" type="button" data-type="${r.type}" data-delete="${r.id}" aria-label="删除${formatDate(r.at)}的${r.label}记录">删除</button></div>
   </article>`).join('') : '<div class="empty-state"><div class="empty-icon" aria-hidden="true">♡</div><p>这段时间没有这类记录</p><span>可以切换事件或选择其他日期</span></div>';
 }
 let logRequest = 0;
@@ -315,7 +366,7 @@ function updateDateShortcutState() {
   const from = $('#logs-from').value, to = $('#logs-to').value;
   const selected = { '#recent-days': from === yesterday && to === today, '#today-only': from === today && to === today };
   for (const [selector, active] of Object.entries(selected)) {
-    const button = $(selector); button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active));
+    $(selector).setAttribute('aria-pressed', String(active));
   }
 }
 function selectedRange() {
@@ -378,12 +429,12 @@ $('#record-list').addEventListener('click', async event => {
   const photo=event.target.closest('[data-photo]');
   if (photo) { $('#photo-dialog h3').textContent='便便照片'; $('#full-photo').alt='排便记录照片'; $('#full-photo').src=`/api/stools/${photo.dataset.photo}/photo`; $('#photo-dialog').showModal(); return; }
   const abnormalPhoto=event.target.closest('[data-abnormal-photo]');
-  if (abnormalPhoto) { $('#photo-dialog h3').textContent='异常照片'; $('#full-photo').alt='异常记录照片'; $('#full-photo').src=`/api/abnormalities/${abnormalPhoto.dataset.abnormalPhoto}/photo`; $('#photo-dialog').showModal(); return; }
+  if (abnormalPhoto) { $('#photo-dialog h3').textContent=abnormalPhoto.dataset.photoLabel+'照片'; $('#full-photo').alt=abnormalPhoto.dataset.photoLabel+'记录照片'; $('#full-photo').src=`/api/abnormalities/${abnormalPhoto.dataset.abnormalPhoto}/photo`; $('#photo-dialog').showModal(); return; }
   const medicationPhoto=event.target.closest('[data-medication-photo]');
   if (medicationPhoto) { $('#photo-dialog h3').textContent='用药照片'; $('#full-photo').alt='用药记录照片'; $('#full-photo').src=`/api/medications/${medicationPhoto.dataset.medicationPhoto}/photo`; $('#photo-dialog').showModal(); return; }
   const button=event.target.closest('[data-delete]'); if (!button) return;
   if (!confirm(button.dataset.type==='stool' ? '确定删除这条便便记录和照片吗？' : '确定删除这条记录吗？')) return;
-  const routes={feeding:'records',weight:'weights',length:'lengths',abnormal:'abnormalities',stool:'stools',diaper:'diapers',medication:'medications'}; button.disabled=true;
+  const routes={feeding:'records',weight:'weights',length:'lengths',abnormal:'abnormalities',temperature:'abnormalities',stool:'stools',diaper:'diapers',medication:'medications'}; button.disabled=true;
   try { await api(`/api/${routes[button.dataset.type]}/${button.dataset.delete}`,{method:'DELETE'}); await load(); showToast('记录已删除'); }
   catch(error) { showToast(error.message); button.disabled=false; }
 });
@@ -434,12 +485,25 @@ function renderTrend(logs) {
     const valid=points.filter(point=>point.value!==null);
     shapes+=`<polyline points="${valid.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="${config.color}" stroke-width="2.5"/>`+valid.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="${config.color}"/>`).join('');
   } else shapes=points.filter(p=>p.value>0).map(p=>`<rect x="${p.x-barWidth/2}" y="${p.y}" width="${barWidth}" height="${top+plotHeight-p.y}" rx="2" fill="${config.color}"/>`).join('');
-  const validIndexes=points.filter(p=>p.value!==null&&p.value>0).map(p=>p.index), labelIndexes=new Set(step<24?validIndexes.slice(-1):validIndexes);
-  const valueText=points.filter(p=>labelIndexes.has(p.index)).map(p=>{const value=isLength?p.value.toFixed(1):isWeight?p.value.toFixed(2):String(p.value);return `<text class="trend-value" x="${p.x}" y="${Math.max(14,p.y-7)}" text-anchor="middle">${value}</text>`;}).join('');
+  const measured = points.filter(point => point.value !== null && point.value > 0).reverse();
+  const latest = measured[0];
+  const renderValueLabels = selectedIndex => {
+    const candidates = [points[selectedIndex], ...measured].filter(point => point && point.value > 0);
+    const shown = [];
+    const gap = isGrowth ? 36 : 26;
+    for (const point of candidates) {
+      if (shown.every(other => Math.abs(point.x - other.x) >= gap)) shown.push(point);
+    }
+    return shown.map(point => {
+      const value = isLength ? point.value.toFixed(1) : isWeight ? point.value.toFixed(2) : String(point.value);
+      return `<text class="trend-value" x="${point.x}" y="${Math.max(14, point.y - 7)}" text-anchor="middle">${value}</text>`;
+    }).join('');
+  };
   const hits=points.map(p=>`<g class="trend-point" data-point="${p.index}" role="button" tabindex="0" aria-label="${detail(p.index)}"><title>${detail(p.index)}</title><rect x="${left+p.index*step}" y="${top}" width="${step}" height="${plotHeight}" fill="transparent"/></g>`).join('');
-  const latest=points.findLast(p=>p.value!==null && p.value>0);
-  plot.innerHTML=`<svg class="trend-svg" style="width:${width}px;height:${height}px" viewBox="0 0 ${width} ${height}" aria-label="${config.title}">${lines}${labels}${shapes}${valueText}${hits}</svg>`;
+  plot.innerHTML=`<svg class="trend-svg" style="width:${width}px;height:${height}px" viewBox="0 0 ${width} ${height}" aria-label="${config.title}">${lines}${labels}${shapes}<g class="trend-value-labels" aria-hidden="true"></g>${hits}</svg>`;
+  const valueLabels = plot.querySelector('.trend-value-labels');
   const updateDetail=index=>{
+    valueLabels.innerHTML = renderValueLabels(index);
     $('#trend-detail').textContent=detail(index);
     if(isGrowth){const point=references[index];$('#trend-reference-detail').textContent=point?`参考范围：${point.low.toFixed(isWeight?2:1)}～${point.high.toFixed(isWeight?2:1)} ${config.unit}`:'';}
   };
@@ -457,18 +521,33 @@ document.querySelector('.trend-modes').addEventListener('click',event=>{const bu
 $('#close-trend').addEventListener('click',()=>$('#trend-dialog').close());
 let trendResize;
 window.addEventListener('resize',()=>{clearTimeout(trendResize);trendResize=setTimeout(()=>{if($('#trend-dialog').open&&trendState.logs)renderTrend(trendState.logs);},120);});
-function updatePlanAmountSlider(){ const input=$('#plan-amount'); if(!input)return; const percent=((Number(input.value)-10)/(300-10))*100; input.style.background=`linear-gradient(90deg,var(--coral) ${percent}%,#eadfd7 ${percent}%,#eadfd7 100%)`; $('#plan-amount-output').textContent=`${input.value} 毫升`; }
-function closeSettings() { $('#settings-drawer').classList.remove('open'); $('#settings-drawer').inert=true; $('#settings-drawer').setAttribute('aria-hidden','true'); $('#settings-toggle').focus(); }
+function updatePlanAmountSlider() {
+  const slider = $('#plan-amount');
+  if (slider) updateFeedingAmount(slider, $('#plan-amount-output'));
+}
+const settingsDrawer = $('#settings-drawer');
+const settingsToggle = $('#settings-toggle');
 function toggleBrandField(){updatePlanControls({type:'feeding-type',method:'breast-method',methodField:'breast-method-field',brandField:'formula-brand-field',stageField:'formula-stage-field',amountField:'drawer-amount-field',hint:'drawer-feeding-hint'});}
 $('#feeding-type').addEventListener('change',toggleBrandField);$('#breast-method').addEventListener('change',toggleBrandField); $('#plan-amount').addEventListener('input',updatePlanAmountSlider); updatePlanAmountSlider();
-$('#settings-toggle').addEventListener('click',()=>{ $('#settings-drawer').classList.add('open'); $('#settings-drawer').inert=false; $('#settings-drawer').setAttribute('aria-hidden','false'); $('#interval-hours').value=state.intervalHours; $('#plan-amount').value=Math.min(300,Math.max(10,state.amountMl)); updatePlanAmountSlider(); setPlanFeedingType('feeding-type',state.feedingType);$('#breast-method').value=state.breastMethod; $('#formula-brand').value=state.formulaBrand || ''; $('#formula-stage').value=state.formulaStage || 1; toggleBrandField(); $('#feeding-type input:checked').focus(); });
-$('#settings-close').addEventListener('click',closeSettings);
-document.addEventListener('keydown',event=>{if(event.key==='Escape' && $('#settings-drawer').classList.contains('open')) closeSettings();});
+settingsToggle.addEventListener('click', () => {
+  $('#interval-hours').value = state.intervalHours;
+  $('#plan-amount').value = Math.min(300, Math.max(10, state.amountMl));
+  updatePlanAmountSlider();
+  setPlanFeedingType('feeding-type', state.feedingType);
+  $('#breast-method').value = state.breastMethod;
+  $('#formula-brand').value = state.formulaBrand || '';
+  $('#formula-stage').value = state.formulaStage || 1;
+  toggleBrandField();
+  settingsDrawer.showModal();
+  $('#feeding-type input:checked').focus();
+});
+$('#settings-close').addEventListener('click', () => settingsDrawer.close());
+settingsDrawer.addEventListener('close', () => settingsToggle.focus());
 $('#settings-save').addEventListener('click',async event=>{
   if (!$('#interval-hours').reportValidity()) return;
   if (!$('#plan-amount').reportValidity()) return;
   const button=event.currentTarget; button.disabled=true;
-  try { const data=await api('/api/settings',{method:'PUT',body:JSON.stringify({intervalHours:Number($('#interval-hours').value),amountMl:Number($('#plan-amount').value),feedingType:getPlanFeedingType('feeding-type'),breastMethod:$('#breast-method').value,formulaBrand:$('#formula-brand').value,formulaStage:Number($('#formula-stage').value)})}); state.summary=data.summary; state.intervalHours=data.intervalHours; state.amountMl=data.amountMl; state.feedingType=data.feedingType;state.breastMethod=data.breastMethod; state.formulaBrand=data.formulaBrand; state.formulaStage=data.formulaStage; render(); closeSettings(); showToast('喂奶计划已更新'); }
+  try { const data=await api('/api/settings',{method:'PUT',body:JSON.stringify({intervalHours:Number($('#interval-hours').value),amountMl:Number($('#plan-amount').value),feedingType:getPlanFeedingType('feeding-type'),breastMethod:$('#breast-method').value,formulaBrand:$('#formula-brand').value,formulaStage:Number($('#formula-stage').value)})}); state.summary=data.summary; state.intervalHours=data.intervalHours; state.amountMl=data.amountMl; state.feedingType=data.feedingType;state.breastMethod=data.breastMethod; state.formulaBrand=data.formulaBrand; state.formulaStage=data.formulaStage; render(); settingsDrawer.close(); showToast('喂奶计划已更新'); }
   catch(error) {showToast(error.message);} finally {button.disabled=false;}
 });
 $('#enable-notifications').addEventListener('click',async()=>{
@@ -515,9 +594,15 @@ $('#share-feeding').addEventListener('click', async event => {
   } catch(error) { if (error.name !== 'AbortError') showToast(error.message || '暂时无法转发，请先下载图片'); }
   finally { button.disabled = false; }
 });
+const recordSavedMessage = {feeding:'这次喂奶已记录',weight:'体重已保存',length:'身长已保存',abnormal:'异常情况已记录',temperature:'体温已记录',stool:'便便记录已保存',diaper:'湿尿布已保存',medication:'用药已保存'};
+setupRecordDrawer(async kind => {
+  showToast(recordSavedMessage[kind] || '记录已保存');
+  try { await load(); }
+  catch { $('#load-message').textContent = '记录已保存，点“刷新记录”可更新首页。'; }
+});
 load().catch(error=>{$('#load-message').textContent=error.message+'，请点“刷新记录”重试';});
 const saved=new URLSearchParams(location.search).get('saved');
-if(saved) {showToast(({feeding:'这次喂奶已记录',weight:'体重已保存',length:'身长已保存',abnormal:'异常情况已记录',stool:'便便记录已保存',diaper:'湿尿布记录已保存',medication:'用药记录已保存'})[saved]||'记录已保存'); history.replaceState(null,'','/');}
+if(saved) {showToast(recordSavedMessage[saved]||'记录已保存'); history.replaceState(null,'','/');}
 if(new URLSearchParams(location.search).has('updated')){showToast('修改已保存');history.replaceState(null,'','/#records');}
 setInterval(()=>load().catch(()=>{$('#load-message').textContent='暂时连接不上，显示上次同步的记录。';}),20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load().catch(e=>showToast(e.message));});

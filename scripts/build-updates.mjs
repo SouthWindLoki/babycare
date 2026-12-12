@@ -27,9 +27,9 @@ closeList();
 if (inRelease) content.push('</article>');
 const page = `<!doctype html>
 <!-- 本页面由 scripts/build-updates.mjs 根据“更新日志.md”生成。 -->
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f5ef"><title>更新日志 · 宝宝日常</title><link rel="stylesheet" href="/styles.css"><link rel="icon" type="image/svg+xml" href="/baby-favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f5ef"><title>更新日志 · 宝宝日常</title><link rel="stylesheet" href="/care-theme.css"><link rel="icon" type="image/svg+xml" href="/baby-favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body><main class="shell updates-shell">
-<header class="topbar"><a class="brand-lockup brand-link" href="/"><div class="brand-mark" aria-hidden="true"><span></span></div><span class="updates-brand">宝宝日常</span></a><a class="back-link" href="/">← 返回日常</a></header>
+<header class="topbar"><a class="back-link bc-btn bc-btn-ghost" href="/"><span class="action-icon" aria-hidden="true">←</span><span class="back-link-label">返回首页</span></a><span class="operation-brand">宝宝日常</span></header>
 <section class="operation-heading"><h1>更新日志</h1><p>按日期查看每次更新和改进。</p></section>
 ${content.join('\n')}
 <footer>宝宝日常 · 记录每一次安心</footer>

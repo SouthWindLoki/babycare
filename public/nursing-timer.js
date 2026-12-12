@@ -40,8 +40,8 @@ export function formatNursingDuration(seconds) {
   return `${minutes} 分${rest?` ${rest} 秒`:''}`;
 }
 
-export function setupNursingTimer(form,onFirstStart,edit=null) {
-  const key=edit?`babycare-nursing-edit-${edit.id}`:'babycare-nursing-timer-v1',root=document.querySelector('#nursing-timer');let draft;
+export function setupNursingTimer(form,onFirstStart,edit=null,signal) {
+  const key=edit?`babycare-nursing-edit-${edit.id}`:'babycare-nursing-timer-v1',root=form.querySelector('#nursing-timer');let draft;
   try{draft=JSON.parse(localStorage.getItem(key));}catch{}
   if(!draft&&edit)draft={version:1,leftMs:(edit.record.left_duration_seconds||0)*1000,rightMs:(edit.record.right_duration_seconds||0)*1000,active:null,since:null,startedAt:null};
   const timer=new NursingTimer(draft);
@@ -76,10 +76,11 @@ export function setupNursingTimer(form,onFirstStart,edit=null) {
     if(!Number.isFinite(value)||value<0||!timer.setSeconds(input.dataset.timerMinutes,Math.round(value*60))){input.setCustomValidity('左右侧合计不能超过1440分钟');input.reportValidity();return;}
     input.setCustomValidity('');persist();render();
   });}
-  setInterval(()=>{if(timer.active){if(timer.totalMs()>=MAX_MS)pause();render();}},1000);
-  window.addEventListener('pagehide',persist);
-  window.addEventListener('pageshow',()=>render());
-  document.addEventListener('visibilitychange',render);
+  const interval=setInterval(()=>{if(timer.active){if(timer.totalMs()>=MAX_MS)pause();render();}},1000);
+  signal?.addEventListener('abort',()=>clearInterval(interval),{once:true});
+  window.addEventListener('pagehide',persist,{signal});
+  window.addEventListener('pageshow',render,{signal});
+  document.addEventListener('visibilitychange',render,{signal});
   render();
   return {hasDraft:timer.startedAt!==null||timer.leftMs+timer.rightMs>0,startedAt:timer.startedAt,
     pause,setVisible(visible){root.hidden=!visible;for(const input of root.querySelectorAll('input'))input.disabled=!visible;if(!visible)pause();},

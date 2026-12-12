@@ -16,6 +16,13 @@ export function developmentWindow(birthday, now = new Date()) {
   return { months, due, next, nextOn: next ? milestoneDate(birthday, next.ageMonths) : null };
 }
 
+export function developmentStageContext(months, stageAge, recommendedAge = stageAge) {
+  if (!Number.isFinite(months)) return 'none';
+  if (months === stageAge) return 'current';
+  if (stageAge > months) return stageAge === recommendedAge ? 'next' : 'future';
+  return 'history';
+}
+
 export function developmentAssessmentOutcome(responses = []) {
   const missing = responses.filter(response => response === 'no').length;
   const incomplete = responses.length !== 5 || responses.some(response => !['yes', 'no'].includes(response));

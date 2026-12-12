@@ -31,7 +31,11 @@ export async function api(path, options = {}) {
     'X-Day-End': new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString()
   };
   try {
-    const response = await fetch(path, { ...options, headers, signal: AbortSignal.timeout(10000) });
+    const timeout = AbortSignal.timeout(10000);
+    const signal = options.signal
+      ? AbortSignal.any?.([options.signal, timeout]) ?? options.signal
+      : timeout;
+    const response = await fetch(path, { ...options, headers, signal });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || '操作失败，请稍后重试');
     return data;

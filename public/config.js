@@ -1,10 +1,15 @@
-import { updatePlanControls, getPlanFeedingType, setPlanFeedingType } from '/feeding-options.js';
+import { updateFeedingAmount, updatePlanControls, getPlanFeedingType, setPlanFeedingType } from '/feeding-options.js';
 import { $, api, localInputValue, showToast } from '/shared.js';
+import { mountIcons } from '/icons.js';
+mountIcons(document);
 const kind = document.body.dataset.config;
 const form = $('#config-form');
 function setBrand(name) { $('#brand-name').textContent = name ? `${name}日常` : '宝宝日常'; }
 function togglePlanFields(){updatePlanControls({type:'plan-feeding-type',method:'plan-breast-method',methodField:'plan-breast-field',brandField:'plan-brand-field',stageField:'plan-stage-field',amountField:'plan-amount-field',hint:'plan-feeding-hint'});}
-function updateAmount() { const input=$('#plan-amount'); if (!input) return; const percent=((Number(input.value)-10)/(300-10))*100; input.style.background=`linear-gradient(90deg,var(--coral) ${percent}%,#eadfd7 ${percent}%,#eadfd7 100%)`; $('#plan-amount-output').textContent=`${input.value} 毫升`; }
+function updateAmount() {
+  const slider = $('#plan-amount');
+  if (slider) updateFeedingAmount(slider, $('#plan-amount-output'));
+}
 function updateBirthWeight(){const value=$('#profile-birth-weight').value;$('#birth-weight-preview').textContent=value?`相当于 ${(Number(value)/500).toFixed(2)} 斤（${value} 克）`:'体重按克记录，填写后显示斤数。';}
 if(kind==='profile')$('#profile-birth-weight').addEventListener('input',updateBirthWeight);
 if(form)form.querySelector('button[type="submit"]').disabled=true;

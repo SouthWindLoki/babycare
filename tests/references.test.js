@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { icon } from '../public/icons.js';
 import { ageInMonths, vaccineStageStates, growthReference } from '../public/references-model.js';
 import { feedingReferenceForMonth, feedingReferenceRows, milkReference } from '../public/nutrition.js';
 
@@ -98,4 +99,27 @@ test('成长表筛选保留七个官方百分位，6岁可标记，7岁不外推
   assert.ok(growthReference({ ...options, range: '48:84' }).rows.every(row => row.month >= 48 && row.month < 84));
   assert.equal(growthReference({ ...options, now: localDate('2027-11-17') }).activeMonth, null);
   assert.equal(growthReference({ ...options, now: localDate('2019-11-17') }).activeMonth, null);
+});
+
+test('结构化入口使用拟物化SVG图标，不回退到emoji', () => {
+  const files = ['public/index.html', 'public/baby.html', 'public/app.js', 'public/references.js', 'public/operation.js', 'public/feeding-form.js', 'public/abnormal.js', 'public/abnormal-options.js', 'public/feeding-options.js'];
+  const emoji = /[\u{1F300}-\u{1FAFF}]|⚙|✦|💉/u;
+  for (const file of files) assert.equal(emoji.test(readFileSync(new URL('../' + file, import.meta.url), 'utf8')), false, file);
+  const homepage = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const shortcuts = [...homepage.matchAll(/class="action-icon" data-icon="([^"]+)"/g)];
+  assert.ok(shortcuts.length >= 8);
+  for (const [, name] of shortcuts) {
+    const image = icon(name);
+    assert.match(image, /aria-hidden="true"/, name);
+    assert.match(image, /<linearGradient/, name);
+    assert.match(image, /fill="url\(#care-icon-/, name);
+  }
+  const bottle = icon('feeding');
+  const gradientIds = [...bottle.matchAll(/<linearGradient id="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(gradientIds.length > 1);
+  const secondBottle = icon('feeding');
+  for (const id of gradientIds) {
+    assert.ok(bottle.includes(`url(#${id})`));
+    assert.ok(!secondBottle.includes(id));
+  }
 });

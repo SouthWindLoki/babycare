@@ -238,6 +238,34 @@ test('亲喂只记时间，瓶喂母乳和奶粉计量，混合喂养独立保�
   assert.equal((await request('/api/records')).data.records.find(row=>row.id===direct.data.record.id).feeding_method,'direct');
   for(const row of [direct,bottle,formula])await request(`/api/records/${row.data.record.id}`,'DELETE');
 });
+test('体温根据部位计算状态，额温和自定义部位不套用腋温范围', async () => {
+  const occurredAt = '2026-11-12T03:00:00.000Z';
+  const cases = [
+    ['腋下', 37.6, ['体温偏高']],
+    ['肛门', 37.9, ['体温在参考范围内']],
+    ['耳内', 35.7, ['体温偏低']],
+    ['口腔', 35.5, ['体温在参考范围内']],
+    ['额头', 37.8, []],
+    ['额头', 38.0, ['体温偏高']],
+    ['腋下', 37.8, [], true],
+  ];
+  for (const [measurementSite, temperatureC, expected, customMeasurementSite] of cases) {
+    const saved = await request('/api/abnormalities', 'POST', {
+      occurredAt,
+      observations: [{ category:'temperature', symptoms:[], measurementSite, temperatureC, customMeasurementSite }],
+    });
+    assert.equal(saved.status, 201);
+    const path = `/api/abnormalities/${saved.data.id}`;
+    try {
+      const { data } = await request(path);
+      const [observation] = data.record.observations;
+      assert.deepEqual(observation.symptoms, expected);
+      assert.equal(observation.customMeasurementSite, customMeasurementSite);
+    } finally {
+      await request(path, 'DELETE');
+    }
+  }
+});
 test('八类异常独立保存，黄疸数值、单位、蓝光和体温部位完整校验',async()=>{
   const at='2026-11-11T02:00:00.000Z';
   const entries=[

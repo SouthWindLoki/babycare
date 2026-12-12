@@ -5,6 +5,10 @@
   "description": "支持 Docker 自部署的中文婴幼儿照护记录应用，记录喂奶、母乳、尿布、便便、体重身长和用药计划。",
   "type": "module",
   "scripts": {
+    "build:css": "node scripts/build-fonts.mjs && tailwindcss -i styles/daisyui.css -o public/daisyui.css --minify",
+    "prestart": "npm run build:css",
+    "predev": "npm run build:css",
+    "pretest": "npm run build:css",
     "start": "node --experimental-sqlite server.js",
     "dev": "node --watch --experimental-sqlite server.js",
     "test": "node --experimental-sqlite --test tests/*.test.js"
@@ -25,5 +29,11 @@
     "宝宝记录",
     "喂奶记录",
     "新生儿照护"
-  ]
+  ],
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.18",
+    "daisyui": "5.6.0",
+    "lxgw-wenkai-webfont": "1.7.0",
+    "tailwindcss": "4.1.18"
+  }
 }

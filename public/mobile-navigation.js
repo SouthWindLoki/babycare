@@ -1,12 +1,12 @@
 // Observe content swipes without consuming native scrolling or edge navigation.
-export function setupMobileNavigation({ shell, tabs, mobile = window.matchMedia('(max-width: 620px)'), viewport = window, blocked = () => document.querySelector('dialog[open], .settings-drawer[aria-hidden="false"]'), selection = () => window.getSelection()?.toString() }) {
+export function setupMobileNavigation({ shell, tabs, mobile, viewport = window, blocked = () => document.querySelector('dialog[open]'), selection = () => window.getSelection()?.toString() }) {
   const desktopPosition = document.createComment('desktop navigation position');
   tabs.before(desktopPosition);
   const placeTabs = () => {
     if (mobile.matches) shell.querySelector('.topbar').after(tabs);
     else desktopPosition.after(tabs);
   };
-  const excluded = 'a, button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="tablist"], .reference-table-wrap, .trend-chart, .settings-drawer, dialog, [data-no-swipe]';
+  const excluded = 'a, button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="tablist"], .reference-table-wrap, .trend-chart, dialog, [data-no-swipe]';
   let gesture = null;
   const cancel = () => { gesture = null; };
   const unavailable = () => !mobile.matches || blocked() || selection();

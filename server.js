@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { planMethods } from './public/feeding-options.js';
 import { abnormalCategories } from './public/abnormal-options.js';
+import { temperatureLevel } from './public/temperature-reference.js';
 import { observationPrompts, observationResponseLabels } from './public/development-prompts.js';
+import { growthMilestones } from './public/growth-milestones-data.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.env.PORT || 18744);
@@ -126,6 +128,16 @@ db.exec(`
     note TEXT NOT NULL DEFAULT '',
     UNIQUE (birthday, observed_on)
   );
+  CREATE TABLE IF NOT EXISTS growth_milestones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    birthday TEXT NOT NULL,
+    milestone_id TEXT NOT NULL,
+    occurred_on TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (birthday, milestone_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_growth_milestones_date ON growth_milestones (birthday, occurred_on DESC);
 `);
 // Seed names only on first creation; units depend on the family's actual formulation.
 if(!hadCommonMedicines)db.prepare("INSERT INTO common_medicines (name) VALUES ('维生素AD'),('维生素D3')").run();
@@ -207,6 +219,10 @@ const statements = {
   updateSettings: db.prepare('UPDATE settings SET interval_hours = ?, amount_ml = ?, feeding_type = ?, formula_brand = ?, formula_stage = ?, breast_method = ? WHERE id = 1'),
   profile: db.prepare('SELECT name, birthday, birth_weight_grams, birth_length_mm, sex FROM baby_profile WHERE id = 1'),
   updateProfile: db.prepare('UPDATE baby_profile SET name = ?, birthday = ?, birth_weight_grams = ?, birth_length_mm = ?, sex = ? WHERE id = 1'),
+  milestones: db.prepare('SELECT id, birthday, milestone_id AS milestoneId, occurred_on AS occurredOn, created_at AS createdAt, updated_at AS updatedAt FROM growth_milestones WHERE birthday = ? ORDER BY occurred_on DESC, id DESC'),
+  milestoneByKey: db.prepare('SELECT id, birthday, milestone_id AS milestoneId, occurred_on AS occurredOn, created_at AS createdAt, updated_at AS updatedAt FROM growth_milestones WHERE birthday = ? AND milestone_id = ?'),
+  createMilestone: db.prepare(`INSERT OR IGNORE INTO growth_milestones (birthday, milestone_id, occurred_on) VALUES (?, ?, ?)`),
+  updateMilestone: db.prepare(`UPDATE growth_milestones SET occurred_on = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND birthday = ?`),
   weights: db.prepare('SELECT id, measured_on, weight_grams, recorded_at FROM weights ORDER BY measured_on DESC LIMIT 30'),
   saveWeight: db.prepare("INSERT INTO weights (measured_on, weight_grams, recorded_at) VALUES (?, ?, datetime('now')) ON CONFLICT(measured_on) DO UPDATE SET weight_grams = excluded.weight_grams, recorded_at = excluded.recorded_at"),
   removeWeight: db.prepare('DELETE FROM weights WHERE id = ?'),
@@ -310,8 +326,17 @@ function validateObservations(observations) {
     const normalized={category:category.id,symptoms};
     const copyString=(key,max=100)=>{if(item[key]!==undefined){if(typeof item[key]!=='string'||item[key].trim().length>max)return false;normalized[key]=item[key].trim();}return true;};
     if (category.id==='temperature') {
-      if (symptoms.length>1 || (symptoms.length===1&&!['体温偏高','体温偏低'].includes(symptoms[0])) || typeof item.temperatureC!=='number' || !Number.isFinite(item.temperatureC) || item.temperatureC<20 || item.temperatureC>45 || Math.abs(item.temperatureC*10-Math.round(item.temperatureC*10))>1e-8 || typeof item.measurementSite!=='string' || !item.measurementSite.trim() || !['腋下','额头','耳内','肛门'].includes(item.measurementSite.trim()) && !(item.measurementSite.trim().length<=60)) return null;
-      normalized.temperatureC=item.temperatureC;normalized.measurementSite=item.measurementSite.trim();normalized.symptoms=[item.temperatureC<36.5?'体温偏低':item.temperatureC>37.5?'体温偏高':'体温在参考范围内'];
+      const { temperatureC, customMeasurementSite } = item;
+      const site = typeof item.measurementSite === 'string' ? item.measurementSite.trim() : '';
+      if (symptoms.length > 1 || !Number.isFinite(temperatureC) || temperatureC < 20 || temperatureC > 45 ||
+          Math.abs(temperatureC * 10 - Math.round(temperatureC * 10)) > 1e-8 || !site || site.length > 60 ||
+          (customMeasurementSite !== undefined && typeof customMeasurementSite !== 'boolean')) return null;
+      const level = temperatureLevel(customMeasurementSite ? '' : site, temperatureC);
+      const labels = { high:'体温偏高', low:'体温偏低', normal:'体温在参考范围内' };
+      normalized.temperatureC = temperatureC;
+      normalized.measurementSite = site;
+      if (customMeasurementSite) normalized.customMeasurementSite = true;
+      normalized.symptoms = level ? [labels[level]] : [];
     }
     if (category.id==='jaundice') {
       if (item.jaundiceSites!==undefined && (!Array.isArray(item.jaundiceSites)||item.jaundiceSites.some(site=>!['眼白','脸部','躯干','手臂或腿','手掌或脚底'].includes(site)))) return null;
@@ -420,6 +445,42 @@ async function handleApi(req, res, url) {
     const saved = db.prepare(`INSERT OR IGNORE INTO development_observations (birthday, observed_on, prompt_id, prompt_text, context, response, note) VALUES (?, ?, ?, ?, ?, ?, ?)`)
       .run(birthday, day, prompt.id, prompt.text, prompt.context, body.response, body.note?.trim() ?? '');
     return json(res, saved.changes ? 201 : 200, { birthday, observations: listObservations() });
+  }
+  if (url.pathname === '/api/growth-milestones' && ['GET', 'POST'].includes(req.method)) {
+    const birthday = statements.profile.get().birthday;
+    const listMilestones = () => statements.milestones.all(birthday ?? '');
+    if (req.method === 'GET') return json(res, 200, { birthday, milestones: listMilestones() });
+    const body = await readBody(req);
+    if (!birthday || body?.birthday !== birthday) return json(res, 409, { error: '宝宝资料已变更或尚未配置，请刷新后再记录' });
+    const milestone = growthMilestones.find(item => item.id === body.milestoneId);
+    const day = today(req);
+    if (!milestone || !validDay(body.occurredOn) || body.occurredOn < birthday || body.occurredOn > day) {
+      return json(res, 400, { error: '请选择有效的成长成就和发生日期，日期需要在宝宝生日到今天之间' });
+    }
+    const saved = statements.createMilestone.run(birthday, milestone.id, body.occurredOn);
+    return json(res, saved.changes ? 201 : 200, { birthday, milestone: statements.milestoneByKey.get(birthday, milestone.id), milestones: listMilestones() });
+  }
+  const milestoneMatch = url.pathname.match(/^\/api\/growth-milestones\/([^/]+)$/);
+  if (milestoneMatch && req.method === 'DELETE') {
+    const milestoneId = decodeURIComponent(milestoneMatch[1]);
+    const birthday = statements.profile.get().birthday;
+    const existing = birthday ? statements.milestoneByKey.get(birthday, milestoneId) : null;
+    if (!existing) return json(res, 404, { error: '这条成长里程碑不存在，请刷新后重试' });
+    db.prepare('DELETE FROM growth_milestones WHERE id = ? AND birthday = ?').run(existing.id, birthday);
+    return json(res, 200, { birthday, milestones: statements.milestones.all(birthday) });
+  }
+  if (milestoneMatch && req.method === 'PUT') {
+    const milestoneId = decodeURIComponent(milestoneMatch[1]);
+    const body = await readBody(req);
+    const birthday = statements.profile.get().birthday;
+    const existing = birthday ? statements.milestoneByKey.get(birthday, milestoneId) : null;
+    const day = today(req);
+    if (!existing) return json(res, 404, { error: '这条成长里程碑不存在，请刷新后重试' });
+    if (!validDay(body.occurredOn) || body.occurredOn < birthday || body.occurredOn > day) {
+      return json(res, 400, { error: '请选择生日到今天之间的有效发生日期' });
+    }
+    statements.updateMilestone.run(body.occurredOn, existing.id, birthday);
+    return json(res, 200, { birthday, milestone: statements.milestoneByKey.get(birthday, milestoneId), milestones: statements.milestones.all(birthday) });
   }
   const developmentAssessmentMatch = url.pathname.match(/^\/api\/development-assessments\/(\d+)$/);
   if (developmentAssessmentMatch && req.method === 'PUT') {
@@ -692,13 +753,41 @@ async function handleApi(req, res, url) {
   json(res, 404, { error: '接口不存在' });
 }
 
+const audioTypes = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav' };
+
+function serveAudio(req, res, filePath, contentType, size) {
+  const headers = { 'Content-Type': contentType, 'Accept-Ranges': 'bytes' };
+  const match = req.method === 'GET' && req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (match && (match[1] || match[2])) {
+    const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+    const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+    if (start >= size || end < start) {
+      res.writeHead(416, { ...headers, 'Content-Range': `bytes */${size}` });
+      return res.end();
+    }
+    res.writeHead(206, {
+      ...headers,
+      'Content-Length': end - start + 1,
+      'Content-Range': `bytes ${start}-${end}/${size}`,
+    });
+    return createReadStream(filePath, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': size });
+  if (req.method === 'HEAD') return res.end();
+  return createReadStream(filePath).pipe(res);
+}
+
 function serveStatic(req, res, url) {
   let pathname = url.pathname === '/' ? '/index.html' : url.pathname;
   pathname = normalize(pathname).replace(/^([.][.][/\\])+/, '');
   const filePath = resolve(publicDir, `.${pathname}`);
-  if (!filePath.startsWith(`${publicDir}/`) || !existsSync(filePath) || !statSync(filePath).isFile()) return json(res, 404, { error: '页面不存在' });
-  const contentTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
-  res.writeHead(200, { 'Content-Type': contentTypes[extname(filePath)] || 'application/octet-stream' });
+  if (!filePath.startsWith(`${publicDir}/`) || !existsSync(filePath)) return json(res, 404, { error: '页面不存在' });
+  const file = statSync(filePath);
+  if (!file.isFile()) return json(res, 404, { error: '页面不存在' });
+  const extension = extname(filePath);
+  if (Object.hasOwn(audioTypes, extension)) return serveAudio(req, res, filePath, audioTypes[extension], file.size);
+  const contentTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+  res.writeHead(200, { 'Content-Type': contentTypes[extension] || 'application/octet-stream' });
   if (req.method === 'HEAD') return res.end();
   createReadStream(filePath).pipe(res);
 }

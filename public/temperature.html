@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>记体温 · 宝宝日常</title>
+  <link rel="stylesheet" href="/care-theme.css">
+  <link rel="icon" type="image/svg+xml" href="/baby-favicon.svg">
+</head>
+<body data-operation="temperature">
+<main class="shell operation-shell">
+  <header class="topbar">
+    <a href="/" class="back-link bc-btn bc-btn-ghost"><span aria-hidden="true">←</span><span class="back-link-label">返回首页</span></a>
+    <span class="operation-brand" id="brand-name">宝宝日常</span>
+  </header>
+  <section class="operation-heading"><h1>记体温</h1><p>选择实际测量部位，记录体温。</p></section>
+  <section class="panel operation-panel">
+    <form id="temperature-form" class="temperature-form">
+      <label>测量部位
+        <select class="bc-select" name="measurementSite" required>
+          <option value="">请选择测量部位</option>
+          <option>腋下</option>
+          <option>耳内</option>
+          <option>肛门</option>
+          <option>口腔</option>
+          <option>额头</option>
+          <option>其他</option>
+        </select>
+      </label>
+      <label hidden>具体测量部位<input class="bc-input" name="otherSite" type="text" maxlength="60" disabled></label>
+      <label class="temperature-value-label">实测体温（°C）
+        <input class="bc-input" name="temperatureC" type="number" inputmode="decimal" min="20" max="45" step="0.1" required aria-describedby="temperature-reference temperature-feedback">
+      </label>
+      <div id="temperature-guide" class="bc-card bc-card-border bg-base-200 temperature-guide" hidden>
+        <div id="temperature-reference" class="temperature-reference" role="status"></div>
+        <div id="temperature-feedback" class="temperature-feedback" role="status">
+          <div class="temperature-reading" hidden>
+            <span class="temperature-face" aria-hidden="true"></span>
+            <strong></strong>
+          </div>
+        </div>
+        <p class="temperature-site-note" hidden></p>
+        <div class="temperature-sources" hidden>
+          <a href="https://cs.medjournals.cn/article/doi/full/10.3760/cma.j.cn112137-20251023-02747#T2" target="_blank" rel="noopener noreferrer">中国儿童发热共识（表 2）</a>
+          <a href="https://cs.medjournals.cn/article/doi/full/10.3760/cma.j.cn112137-20251023-02747#doicma.j.cn112137-20251023-02747-00022" target="_blank" rel="noopener noreferrer" hidden>中国儿童发热共识（测温方法）</a>
+          <a href="https://cdn.who.int/media/docs/default-source/mca-documents/nbh/enc-course/revised-resources/core-materials/web-who-enc-2---flipchart---may-2024.pdf#page=6" target="_blank" rel="noopener noreferrer" hidden>WHO 新生儿腋温参考</a>
+        </div>
+      </div>
+      <label>测量时间<input class="bc-input" id="event-time" name="occurredAt" type="datetime-local" required></label>
+      <label>备注（选填）<textarea class="bc-textarea" name="note" rows="2" maxlength="1000"></textarea></label>
+      <div class="photo-preview" data-temperature-photo hidden><img alt="这次体温记录的照片"></div>
+      <div class="operation-feedback" id="operation-message" role="status"></div>
+      <div class="operation-footer">
+        <button type="submit" class="primary-button bc-btn bc-btn-primary full-width operation-submit">保存体温记录</button>
+      </div>
+    </form>
+  </section>
+  <p class="operation-tip">未满 3 月龄的宝宝一旦发热，请及时就诊。</p>
+  <div class="toast" id="toast" role="status"></div>
+</main>
+<script type="module" src="/record-page.js"></script>
+</body>
+</html>

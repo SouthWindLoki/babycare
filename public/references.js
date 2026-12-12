@@ -3,12 +3,25 @@ import { completedMonths, feedingReferenceRows, feedingReferenceForMonth } from 
 import { vaccineStageStates, growthReference } from '/references-model.js';
 import { developmentReference, developmentStages } from '/development-data.js';
 import { developmentAssessmentSource, developmentAssessmentStages } from '/development-assessment-data.js';
-import { developmentAssessmentOutcome, developmentWindow } from '/development.js';
+import { developmentAssessmentOutcome, developmentStageContext, developmentWindow } from '/development.js';
+import { createAssessmentSaves } from '/development-assessment-save.js';
+import { icon, mountIcons } from '/icons.js';
 import { observationResponseLabels } from '/development-prompts.js';
 
 export function initReferences(root) {
 const $ = selector => root.querySelector(selector);
-const state = { baby: null, schedule: null, weights: [], lengths: [], growthKind: 'weight', growthSex: 'male', growthRange: 'all', developmentMonth: null, assessmentMonth: null, assessments: {}, assessmentSaves: {}, observations: [] };
+const state = { baby: null, schedule: null, weights: [], lengths: [], growthKind: 'weight', growthSex: 'male', growthRange: 'all', developmentMonth: null, assessmentMonth: null, assessments: {}, observations: [] };
+mountIcons(root);
+const assessmentSaves = createAssessmentSaves(
+  ({ ageMonths, birthday, responses }) => api(`/api/development-assessments/${ageMonths}`, {
+    method: 'PUT', body: JSON.stringify({ birthday, responses })
+  }),
+  (ageMonths, birthday) => {
+    if (birthday === state.baby?.birthday && ageMonths === Number($('#development-assessment-age').value)) {
+      renderAssessmentSaveStatus(ageMonths);
+    }
+  }
+);
 const percentileLabels = ['第3百分位', '第10百分位', '第25百分位', '第50百分位', '第75百分位', '第90百分位', '第97百分位'];
 
 function addText(parent, tag, text, className = '') {
@@ -42,8 +55,11 @@ function appendVaccineName(parent, name) {
     }
     const badge = document.createElement('span');
     badge.className = 'vaccine-dose';
-    const icon = addText(badge, 'span', '💉', 'vaccine-dose-icon');
-    icon.setAttribute('aria-hidden', 'true');
+    const iconNode = document.createElement('span');
+    iconNode.className = 'vaccine-dose-icon';
+    iconNode.setAttribute('aria-hidden', 'true');
+    iconNode.innerHTML = icon('vaccine');
+    badge.append(iconNode);
     addText(badge, 'span', [...part].map(char => `第${doseNumbers[char.codePointAt(0) - 0x2460]}针`).join('、'));
     parent.append(badge);
   }
@@ -229,15 +245,19 @@ function renderGrowth() {
 }
 function renderDevelopment() {
   const { months, due, next, nextOn } = developmentWindow(state.baby?.birthday);
-  $('#development-baby-status').textContent = months === null ? '配置有效生日后，会在监测月龄提示；全部观察资料仍可查看。' : due ? `宝宝当前${babyAge(state.baby.birthday)} · 本月观察：${due.label}` : next ? `宝宝当前${babyAge(state.baby.birthday)} · 下一次：${next.label}（${nextOn.replaceAll('-', '/')}）` : '已超过本表最后一个监测月龄；有发育疑虑仍可咨询儿童保健门诊。';
+  $('#development-baby-status').textContent = months === null ? '尚未配置有效生日，以下内容仍可查看。配置生日后会标记当前月龄和下一观察节点。' : due ? `宝宝当前${babyAge(state.baby.birthday)} · 当前观察节点：${due.label}` : next ? `宝宝当前${babyAge(state.baby.birthday)} · 下一观察节点：${next.label}（${nextOn.replaceAll('-', '/')}）` : '已超过本表最后一个监测月龄；有发育疑虑仍可咨询儿童保健门诊。';
   $('#development-newborn-note').hidden = months === null || months >= 3;
   $('#development-newborn-note').textContent = developmentReference.guidance.newborn;
   const recommended = due ?? next ?? (months === null ? developmentStages[0] : developmentStages.at(-1));
   const stage = developmentStages.find(item => item.ageMonths === state.developmentMonth) ?? recommended;
   $('#development-age').value = String(stage.ageMonths);
+  const context = developmentStageContext(months, stage.ageMonths, recommended.ageMonths);
   $('#development-recommended').hidden = months === null || (!due && !next) || stage === recommended;
+  $('#development-recommended').textContent = context === 'next' ? '查看下一节点' : context === 'history' ? '查看建议节点' : '回到当前月龄';
   $('#development-stage-title').textContent = `${stage.label}预警征象`;
-  $('#development-stage-status').textContent = stage === due ? '本月观察' : stage === next ? '下一节点' : '参考节点';
+  $('#development-stage-status').textContent = context === 'current' ? '当前月龄' : context === 'next' ? '下一节点' : context === 'history' ? '历史节点' : '参考节点';
+  $('#development-stage-status').dataset.context = context;
+  $('#development-stage-announcement').textContent = months === null ? '' : `已切换至${stage.label}预警参考，${$('#development-stage-status').textContent}。`;
   const list = $('#development-signs');
   list.replaceChildren();
   for (const sign of stage.signs) addText(list, 'li', sign.text);
@@ -247,12 +267,14 @@ function renderAssessment() {
   const due = developmentAssessmentStages.find(stage => stage.ageMonths === months);
   const next = developmentAssessmentStages.find(stage => stage.ageMonths > (months ?? 0));
   const completed = developmentAssessmentStages.filter(stage => stage.ageMonths <= (months ?? 0)).at(-1);
-  const recommended = due ?? completed ?? next ?? developmentAssessmentStages.at(-1);
+  const recommended = due ?? next ?? completed ?? developmentAssessmentStages.at(-1);
   const stage = developmentAssessmentStages.find(item => item.ageMonths === state.assessmentMonth) ?? recommended;
   const saved = state.assessments[stage.ageMonths] ?? Array(5).fill('unsure');
   $('#development-assessment-age').value = String(stage.ageMonths);
+  const context = developmentStageContext(months, stage.ageMonths, recommended.ageMonths);
   $('#development-assessment-recommended').hidden = months === null || stage === recommended;
-  $('#development-assessment-save-status').textContent = '';
+  $('#development-assessment-recommended').textContent = context === 'next' ? '查看下一节点' : context === 'history' ? '回到建议节点' : '回到当前月龄';
+  renderAssessmentSaveStatus(stage.ageMonths);
   $('#development-assessment-age-note').dataset.context = months === stage.ageMonths ? 'current' : 'other-age';
   $('#development-assessment-age-note').textContent = months === null
     ? '先到配置中心填写生日，即可按月龄记录。'
@@ -349,6 +371,21 @@ function updateAssessmentResult(stage, saved) {
   else if (months !== stage.ageMonths) result.textContent = '当前查看的是历史监测月龄，请结合当时记录及儿童保健人员意见理解，不用旧节点评价当前发育情况。';
   if (months !== stage.ageMonths) result.dataset.level = 'incomplete';
 }
+function renderAssessmentSaveStatus(ageMonths) {
+  const entry = assessmentSaves.get(ageMonths, state.baby?.birthday);
+  const status = $('#development-assessment-save-status');
+  const retry = $('#development-assessment-retry');
+  const saving = entry?.status === 'saving';
+  const failed = entry?.status === 'error';
+  if (!failed && !saving && document.activeElement === retry) $('#development-assessment-age').focus();
+  retry.hidden = !failed;
+  retry.disabled = saving;
+  status.dataset.state = entry?.status ?? '';
+  const message = saving ? `${ageMonths}月龄自评正在保存…`
+    : failed ? `${ageMonths}月龄自评尚未保存。${entry.error?.message || '请检查连接后重试。'}`
+    : entry?.status === 'saved' ? `${ageMonths}月龄自评已保存。` : '';
+  if (status.textContent !== message) status.textContent = message;
+}
 for (const stage of developmentStages) {
   const option = addText($('#development-age'), 'option', stage.label);
   option.value = String(stage.ageMonths);
@@ -361,30 +398,23 @@ for (const stage of developmentAssessmentStages) {
 }
 $('#development-assessment-age').addEventListener('change', event => { state.assessmentMonth = Number(event.target.value); renderAssessment(); });
 $('#development-assessment-recommended').addEventListener('click', () => { state.assessmentMonth = null; renderAssessment(); });
-$('#development-assessment-domains').addEventListener('change', async event => {
+$('#development-assessment-domains').addEventListener('change', event => {
   const input = event.target.closest('input[data-assessment-index]');
-  if (!input) return;
+  if (!input || input.disabled) return;
   const ageMonths = Number($('#development-assessment-age').value);
   const responses = [...(state.assessments[ageMonths] ?? Array(5).fill('unsure'))];
   responses[Number(input.dataset.assessmentIndex)] = input.value;
   state.assessments[ageMonths] = responses;
   updateAssessmentResult(developmentAssessmentStages.find(stage => stage.ageMonths === ageMonths), responses);
-  $('#development-assessment-save-status').textContent = `${ageMonths}月龄记录正在保存…`;
-  const prior = state.assessmentSaves[ageMonths] ?? Promise.resolve();
-  const save = prior.catch(() => {}).then(() => api(`/api/development-assessments/${ageMonths}`, { method: 'PUT', body: JSON.stringify({ birthday: state.baby?.birthday, responses }) }));
-  state.assessmentSaves[ageMonths] = save;
-  try {
-    await save;
-    if (state.assessmentSaves[ageMonths] === save && Number($('#development-assessment-age').value) === ageMonths) {
-      $('#development-assessment-save-status').textContent = '已自动保存';
-      showToast('观察已保存');
-    }
-  } catch (error) {
-    if (state.assessmentSaves[ageMonths] === save && Number($('#development-assessment-age').value) === ageMonths) {
-      $('#development-assessment-save-status').textContent = `${ageMonths}月龄记录保存失败：${error.message}。请检查连接后重新选择。`;
-      showToast('这次没有保存成功，请检查连接后重新选择');
-    }
-  }
+  assessmentSaves.save({ ageMonths, birthday: state.baby.birthday, responses }).then(() => {
+    if (Number($('#development-assessment-age').value) === ageMonths) showToast('观察已保存');
+  }).catch(() => {
+    if (Number($('#development-assessment-age').value) === ageMonths) showToast('这次没有保存成功，请重试');
+  });
+});
+$('#development-assessment-retry').addEventListener('click', () => {
+  const ageMonths = Number($('#development-assessment-age').value);
+  assessmentSaves.retry(ageMonths, state.baby?.birthday)?.then(() => showToast('观察已保存')).catch(() => showToast('这次没有保存成功，请重试'));
 });
 $('#development-positive-guidance').textContent = developmentReference.guidance.positive;
 $('#development-regression-guidance').textContent = developmentReference.guidance.regression;

@@ -1,0 +1,39 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../public/*.html";
+@source "../public/soothing-audio.js";
+@source inline("bc-card bc-card-border bc-hover-3d bg-base-200 text-base-content");
+
+@plugin "daisyui" {
+  themes: false;
+  prefix: bc-;
+  include: button, input, select, textarea, range, toggle, glass, aura, list, card, countdown, radialprogress, steps, alert, hover3d;
+}
+
+@plugin "daisyui/theme" {
+  name: "babycare";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #eef4f0;
+  --color-base-300: #dce9e2;
+  --color-base-content: #182f29;
+  --color-primary: #21584d;
+  --color-primary-content: #ffffff;
+  --color-secondary: #e2ece7;
+  --color-secondary-content: #193e35;
+  --color-accent: #a73e35;
+  --color-accent-content: #ffffff;
+  --color-neutral: #263e39;
+  --color-neutral-content: #ffffff;
+  --color-error: #9e392f;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.275rem;
+  --size-field: 0.3rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}

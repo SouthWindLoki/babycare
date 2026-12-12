@@ -1,9 +1,49 @@
 <!doctype html>
 <!-- 本页面由 scripts/build-updates.mjs 根据“更新日志.md”生成。 -->
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f5ef"><title>更新日志 · 宝宝日常</title><link rel="stylesheet" href="/styles.css"><link rel="icon" type="image/svg+xml" href="/baby-favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f5ef"><title>更新日志 · 宝宝日常</title><link rel="stylesheet" href="/care-theme.css"><link rel="icon" type="image/svg+xml" href="/baby-favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>
 <body><main class="shell updates-shell">
-<header class="topbar"><a class="brand-lockup brand-link" href="/"><div class="brand-mark" aria-hidden="true"><span></span></div><span class="updates-brand">宝宝日常</span></a><a class="back-link" href="/">← 返回日常</a></header>
+<header class="topbar"><a class="back-link bc-btn bc-btn-ghost" href="/"><span class="action-icon" aria-hidden="true">←</span><span class="back-link-label">返回首页</span></a><span class="operation-brand">宝宝日常</span></header>
 <section class="operation-heading"><h1>更新日志</h1><p>按日期查看每次更新和改进。</p></section>
+<article class="panel update-release"><h2>2026 年 12 月 9 日</h2>
+<ul>
+<li>首页新增「记体温」。选好测量部位后可查看对应参考范围和体温提示。「事件记录 → 体温」也显示宝宝表情和体温状态。</li>
+<li>哄睡倒计时采用 daisyUI「Large text with 2 digits」的 60 px 等宽大字和默认滚动动画，跟随设备的「减少动态效果」设置。</li>
+<li>哄睡流程的转阶段提示音直接标明「已开启」或「已关闭」，并用不同底色区分。</li>
+<li>哄睡流程用 daisyUI 显示倒计时、环形进度、三步进度和提示音开关。当前阶段和轮次在顶部显示，手机及触屏设备上的「结束流程」固定在底部。提示音加载失败时在当前页面显示提醒。</li>
+</ul>
+</article>
+<article class="panel update-release"><h2>2026 年 12 月 8 日</h2>
+<ul>
+<li>事件日期、事件分类、资料、成长与趋势筛选的选中和未选中按钮统一尺寸、圆角和玻璃质感。</li>
+<li>首页「计划」改用浅鼠尾草绿，「看趋势」改用淡灰蓝，两者用柔和的渐变取代外描边和内侧亮线。</li>
+<li>全站采用霞鹜文楷，使用部署内的网页字体分片。</li>
+<li>事件记录的备注采用带浅色底的 daisyUI 卡片，方便和时间、喂奶间隔等信息区分。</li>
+<li>哄睡音频用 daisyUI List 分组展示白噪音和哄睡曲，播放、暂停、继续等操作保留中文。播放中，当前曲目的已播放进度带有淡绿色光晕。</li>
+<li>导航、事件筛选、成长标准和趋势的已选项统一为深绿玻璃底、白字及 Aura Silver 银色光晕。</li>
+<li>首页抽屉和配置中心的喂奶计划统一使用 daisyUI Range，调整奶量时同步显示毫升数。</li>
+<li>恢复趋势图数据点旁的数字，点按可查看对应数值。趋势弹窗的关闭图标与文字居中对齐。</li>
+<li>修复哄睡倒计时难以看清、环形进度不更新的问题，「结束」按钮沿用全站砖红玻璃样式。</li>
+<li>修复事件记录中「最近两天」与「今天」选中时文字难以看清的问题。</li>
+<li>成长标准的最近测量统一在表格上方显示，月龄行保留标记。</li>
+<li>成长标准、发育观察、喂奶计划、哄睡和异常记录的下拉框统一使用 daisyUI，资料页的下拉框与筛选按钮同高，展开菜单统一圆角、选中高亮和滚动样式。成长标准的指标和性别筛选沿用主导航的玻璃选中效果。</li>
+<li>扩大疫苗说明、发育观察说明和常用药按钮的点击范围，修正喂奶计划抽屉的键盘焦点。</li>
+<li>全站更新为统一的玻璃风格。首页快捷记录保留各自配色，保存、配置中心、返回首页、关闭和删除按用途统一按钮样式。</li>
+<li>首页标题和导航合并。宝宝档案卡显示姓名、月龄、身高和体重。手机优先显示任务提醒，成长小观察下移，常用功能栏随上滑暂时收起。</li>
+<li>手机和电脑都可在首页通过抽屉完成喂奶、体重、身长、便便、湿尿布、异常和用药记录。奶量可以拖动滑杆或点按「−10」「+10」，说明文字完整显示，保存和取消固定在抽屉底部。</li>
+<li>统一五种趋势详情页的标题及关闭按钮，哄睡流程和哄睡音频沿用全站背景。哄睡流程的两段提示音也已更新。</li>
+</ul>
+</article>
+<article class="panel update-release"><h2>2026 年 12 月 3 日</h2>
+<ul>
+<li>新增三步哄睡流程。各阶段可查看照护提示和剩余时间，坐抱观察到指定时间时会播放提示音，并可选播背景音。</li>
+<li>修复锁屏或切回网页时的计时与提示音衔接。流程结束后，背景音停止。</li>
+</ul>
+</article>
+<article class="panel update-release"><h2>2026 年 11 月 27 日</h2>
+<ul>
+<li>哄睡音频默认单曲循环，音频资源随应用提供。</li>
+</ul>
+</article>
 <article class="panel update-release"><h2>2026 年 11 月 19 日</h2>
 <ul>
 <li>首页“喂奶概况”增加本次喂奶中的饱饿线索参考，区分有效吸吮吞咽、暂停或饱腹表现，以及不一定代表饥饿的轻吸安抚；附国家卫健委和 CDC 来源。</li>
