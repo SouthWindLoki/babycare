@@ -20,5 +20,5 @@
 - 成长里程碑页面使用 `public/assets/growth-milestones/first-solid-food.png` 作为「第一次吃辅食」卡片素材。该资源已随镜像部署到 18744。
 - 2026-12-11 已执行 `docker compose up -d --build babycare`，并从 `http://127.0.0.1:18744` 验证里程碑脚本和图片资源返回新内容。
 - 本项目完整回归使用 `npm test`，当前通过 105 项；成长里程碑变更使用 `openspec validate add-growth-milestones --strict`，当前通过。
-- 2026-12-11 已对当时 9 个未归档 OpenSpec 变更逐一运行严格校验，均通过。2026-12-12 已完成 `fix-responsive-record-layout` 的浏览器验收并归档到 `openspec/changes/archive/2026-12-12-fix-responsive-record-layout/`。`add-soothing-flow` 和 `keep-soothing-audio-local-and-looping` 仍保留候选环境、设备视口或人工试听等未完成验收项，不得据此写成已归档或全部验收完成。
+- 2026-12-11 已对当时 9 个未归档 OpenSpec 变更逐一运行严格校验，均通过。2026-12-12 已完成 `fix-responsive-record-layout`、`add-soothing-flow` 和 `keep-soothing-audio-local-and-looping` 的浏览器、设备视口及人工试听验收，并分别归档到对应的 `openspec/changes/archive/2026-12-12-*/` 目录。当前仍有 6 个未归档变更，需以 `openspec list --json` 为准。
 - 2026-12-12 提交 `3b1ad9d` 已推送到 GitHub `origin/main`。本地 Docker 部署记录与 GitHub 仓库交付记录分别维护，外部服务部署状态需单独核实。

@@ -15,7 +15,7 @@
 
 ## 4. 集成验证
 
-- [ ] 4.1 从干净检出按资源说明构建并打开页面，验证所有可播放条目的本地加载和循环，运行相关回归及 `npm test`，保留实际测试结果。
+- [x] 4.1 从干净检出按资源说明构建并打开页面，验证所有可播放条目的本地加载和循环，运行相关回归及 `npm test`，保留实际测试结果。
 - [x] 4.2 运行 `openspec validate keep-soothing-audio-local-and-looping --strict`，核对规格、任务、实现及测试证据，并将尚未验证的事项写入交付回执。
 
-当前交付提交的播放器回归覆盖默认单曲循环、暂停后续播、切歌和异步播放失败隔离；`npm test` 于 2026-12-12 通过 105 项，`openspec validate keep-soothing-audio-local-and-looping --strict` 通过。Docker 服务和浏览器均已验证哄睡页面及项目内资源。任务 4.1 仍待从干净检出逐项完成曲尾重播和 GitHub 目标历史复核，人工试听也未由本人确认。
+当前交付提交的播放器回归覆盖默认单曲循环、暂停后续播、切歌和异步播放失败隔离；`npm test` 于 2026-12-12 通过 105 项，`openspec validate keep-soothing-audio-local-and-looping --strict` 通过。Docker 服务和浏览器均已验证哄睡页面及项目内资源。2026-12-12 本人确认剩余手机试听和 iPad 页面检查正常，任务 4.1 的曲尾重播、干净检出验证、GitHub 目标历史复核及人工试听验收已完成，变更已归档。
