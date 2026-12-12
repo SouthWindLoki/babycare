@@ -21,3 +21,4 @@
 - 2026-12-11 已执行 `docker compose up -d --build babycare`，并从 `http://127.0.0.1:18744` 验证里程碑脚本和图片资源返回新内容。
 - 本项目完整回归使用 `npm test`，当前通过 105 项；成长里程碑变更使用 `openspec validate add-growth-milestones --strict`，当前通过。
 - 2026-12-11 已对当前 9 个未归档 OpenSpec 变更逐一运行严格校验，均通过。`add-soothing-flow` 和 `keep-soothing-audio-local-and-looping` 仍保留候选环境、设备视口或人工试听等未完成验收项，不得据此写成已归档或全部验收完成。
+- 2026-12-12 提交 `3b1ad9d` 已推送到 GitHub `origin/main`。本地 Docker 部署记录与 GitHub 仓库交付记录分别维护，外部服务部署状态需单独核实。
