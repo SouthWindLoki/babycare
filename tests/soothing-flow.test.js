@@ -229,6 +229,15 @@ test('页面流程跨轮保留当前音源，自动完成、手动结束和离�
   assert.equal(media[0].paused, true);
 
   click('flow-reset');
+  const kitchenHood = playOptions.find(option => option.text === '抽油烟机');
+  assert.ok(kitchenHood);
+  background.value = kitchenHood.value;
+  start();
+  await Promise.resolve();
+  assert.equal(media[0].src, '/audio/kitchen-hood.mp3');
+  assert.equal(media[0].loop, true);
+  click('flow-end');
+  click('flow-reset');
   background.value = playOptions[1].value;
   backgroundSchedule.length = 0;
   start();
