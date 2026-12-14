@@ -2,7 +2,7 @@
 export const catalog = {
   'white-noise': [
     { title: '嘘嘘声', src: '/audio/shushing.mp3', duration: 126.354 },
-    { title: '嗯嗯声' },
+    { title: '抽油烟机', src: '/audio/kitchen-hood.mp3', duration: 300.048 },
     { title: '吹风机', src: '/audio/hair-dryer.mp3', duration: 7209.262 },
   ],
   lullabies: [

@@ -56,7 +56,9 @@ function setup() {
 }
 
 test('目录保留原有曲目，可播放音频有初始时长', () => {
-  assert.deepEqual(catalog['white-noise'].map(track => track.title), ['嘘嘘声', '嗯嗯声', '吹风机']);
+  assert.deepEqual(catalog['white-noise'].map(track => track.title), ['嘘嘘声', '抽油烟机', '吹风机']);
+  assert.equal(catalog['white-noise'].some(track => track.title === '嗯嗯声'), false);
+  assert.equal(catalog['white-noise'][1].duration, 300.048);
   assert.deepEqual(catalog.lullabies.map(track => track.title), [
     '哄睡轻音乐α波宝贝安睡',
     '哄睡轻音乐-阿尔法波安抚',
@@ -65,8 +67,8 @@ test('目录保留原有曲目，可播放音频有初始时长', () => {
     '哄睡轻音乐-安魂小夜曲',
     '哄睡轻音乐-安睡小天才',
   ]);
-  assert.deepEqual(catalog['white-noise'].map(track => track.src), ['/audio/shushing.mp3', undefined, '/audio/hair-dryer.mp3']);
-  for (const track of [...catalog.lullabies, catalog['white-noise'][0], catalog['white-noise'][2]]) {
+  assert.deepEqual(catalog['white-noise'].map(track => track.src), ['/audio/shushing.mp3', '/audio/kitchen-hood.mp3', '/audio/hair-dryer.mp3']);
+  for (const track of [...catalog.lullabies, ...catalog['white-noise']]) {
     assert.ok(Number.isFinite(track.duration) && track.duration > 0);
     assert.ok(existsSync(join('public', track.src.slice(1))));
   }
