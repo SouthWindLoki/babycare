@@ -179,6 +179,7 @@ test('页面流程跨轮保留当前音源，自动完成、手动结束和离�
   };
 
   assert.equal(playOptions[0].text, '嘘嘘声');
+  assert.equal(playOptions.some(option => option.text === '抽油烟机' && option.value === '/audio/kitchen-hood.mp3'), true);
   assert.equal(playOptions.at(-1).text, '不播放');
   assert.equal(media[0].paused, true);
   click('preview-chime');

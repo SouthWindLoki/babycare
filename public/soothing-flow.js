@@ -240,8 +240,9 @@ export function mountSoothingFlow(panel) {
     session.backgroundPlaying = true;
     chime.startBackground(remaining);
   });
-  const tracks = [catalog['white-noise'].find(track => track.title === '嘘嘘声'), ...catalog.lullabies]
-    .filter(track => track?.src);
+  const defaultNoise = catalog['white-noise'].find(track => track.title === '嘘嘘声');
+  const otherNoise = catalog['white-noise'].filter(track => track !== defaultNoise);
+  const tracks = [defaultNoise, ...catalog.lullabies, ...otherNoise].filter(track => track?.src);
   for (const track of tracks) background.add(new Option(track.title, track.src));
   background.add(new Option('不播放', ''));
 
