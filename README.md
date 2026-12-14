@@ -68,6 +68,16 @@ docker compose up -d --build
 npm test
 ```
 
+在 Mac mini 上，Babycare 和 `agent-autoloop-workbench-gzgzt-v1` 并列存放。需要在固定环境中同时跑回归和哄睡浏览器测试时，在 Babycare 仓库根目录执行以下命令。首次构建镜像，后续验证直接运行第二条命令。
+
+```sh
+docker build -f docker/test.Dockerfile -t babycare-test:1 .
+node ../agent-autoloop-workbench-gzgzt-v1/ops/verify-babycare-audio.mjs \
+  --local "$PWD" "$(git rev-parse HEAD)" --default-loop
+```
+
+本地入口读取指定 Git 提交，未提交的文件不参与测试。已有候选时，可以把目录和 SHA 换成同一个候选的值。每轮输出独立的日志和截图目录，无需创建工单。已有工单的自动测试也使用 `babycare-test:1`。升级工具链或更新 `package-lock.json` 后重建镜像，以刷新离线依赖。
+
 提交前至少检查：
 
 1. `npm test` 全部通过。
