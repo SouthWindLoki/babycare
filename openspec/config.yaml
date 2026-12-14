@@ -3,8 +3,8 @@ schema: spec-driven
 context: |
   Babycare 是一个需要把工单、需求规格、代码和测试保持一致的项目。
   openspec/specs/ 保存已确认的产品行为，openspec/changes/ 保存当前变更的 proposal、spec delta、design 和 tasks。
-  当前哄睡音频变更只涉及播放时默认单曲循环、音频资源位于项目目录并可后续上传 GitHub。
-  已上线歌曲、历史候选和来源资料不得自动扩大本次范围，除非当前工单和本人最新确认明确包含它们。
+  音频资源说明仅记录来源和许可状态。曲目和播放列表变更按本人最新确认的范围执行。
+  本机固定测试入口见 README 的开发与验证章节。
 
 rules:
   proposal:
