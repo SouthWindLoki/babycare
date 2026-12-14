@@ -1,6 +1,6 @@
 # Babycare 哄睡音频素材清单
 
-记录 BABYCARE-V3 的原始素材清点和 BABYCARE-V7 的白噪音目录更新。原始清点日期为 2026-11-26，抽油烟机资源更新于 2026-12-13，均为上海时间。[原始飞书 PRD](https://rcn9eqhk7gv2.feishu.cn/wiki/M9mJwV2PLiLQ9HkQEqkc0k3pnLh)
+记录 BABYCARE-V3 的原始素材清点和 BABYCARE-V7 的白噪音目录更新。原始清点日期为 2026-11-26；抽油烟机资源与哄睡流程接入于 2026-12-14，均为上海时间。[原始飞书 PRD](https://rcn9eqhk7gv2.feishu.cn/wiki/M9mJwV2PLiLQ9HkQEqkc0k3pnLh)
 
 原始素材来自本人在工作台补充的下载目录 `宝宝音乐库`，抽油烟机录音另由本人提供。页面从 `public/audio/` 读取音频。原始清点以 FFprobe 核对编码和时长，并用 FFmpeg 解码分析当时白噪音首尾各 20 秒。
 

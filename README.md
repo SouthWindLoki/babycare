@@ -58,7 +58,7 @@ docker compose up -d --build
 - 参考资料：喂养、成长、发育和疫苗资料集中查看，保留来源链接。
 - 事件记录：按日期和类别筛选、修改、删除和查看历史记录。
 - 成长里程碑：记录宝宝第一次笑、翻身、吃辅食等成长时刻，支持时间轴回看和日期更正。
-- 哄睡：提供三步哄睡流程和独立哄睡音频页，流程支持背景音、转阶段提示音和实际经过时间校正，项目内音频默认单曲循环。
+- 哄睡：提供三步哄睡流程和独立哄睡音频页。流程默认选择「嘘嘘声」，也可选择项目内其他白噪音或哄睡曲；音频默认单曲循环，支持转阶段提示音和实际经过时间校正。
 
 ## 开发与验证
 
@@ -68,7 +68,7 @@ docker compose up -d --build
 npm test
 ```
 
-在 Mac mini 上，Babycare 和 `agent-autoloop-workbench-gzgzt-v1` 并列存放。需要在固定环境中同时跑回归和哄睡浏览器测试时，在 Babycare 仓库根目录执行以下命令。首次构建镜像，后续验证直接运行第二条命令。
+在 Mac mini 上，Babycare 和 `agent-autoloop-workbench-gzgzt-v1` 并列存放。需要在固定环境中同时跑回归和哄睡浏览器测试时，在 Babycare 仓库根目录执行以下命令。首次构建镜像，后续验证直接运行第二条命令。测试镜像定义在本仓库；验证命令依赖并列工作台检出中的本机脚本，干净的 Babycare 检出可直接运行 `npm test`。
 
 ```sh
 docker build -f docker/test.Dockerfile -t babycare-test:1 .

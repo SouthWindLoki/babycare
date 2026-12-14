@@ -17,3 +17,4 @@
 - Mac mini 的本机 Docker 服务使用 `.env` 中的 `APP_PORT=18744`，Compose 服务名为 `babycare`，容器名为 `o-w-babycare-1`。本机部署、GitHub 和外部部署状态分别核实。
 - 完整回归入口为 `npm test`。在 Mac mini 上需要同时验证候选提交和哄睡浏览器交互时，按 [README 的固定测试镜像说明](README.md#开发与验证) 复用 `babycare-test:1`。工具链验证使用无工单入口。
 - 活动变更以 `openspec list --json` 为准，已验收并归档的变更见 `openspec/changes/archive/`。
+- 2026-12-14，提交 `64c2c1e` 已部署到本机 18744 并推送 GitHub `main`。本机容器健康检查通过，哄睡流程脚本含完整白噪音选择，抽油烟机资源返回 200。其他外部部署仍需单独核实。
