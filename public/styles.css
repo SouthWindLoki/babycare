@@ -231,8 +231,7 @@ button:active,.photo-picker:active,.topbar .config-entry:active,.quick-actions a
 
 /* Keep mobile photo choices and collapsible action groups aligned with the shared touch target. */
 .photo-pickers{align-items:stretch}.photo-picker{height:100%;min-height:76px}
-.baby-summary-milestones{display:flex;align-items:center;gap:10px}
-@media(max-width:620px){.photo-pickers{grid-template-columns:1fr}.photo-picker{min-height:52px}.baby-summary-milestones{min-height:48px}.common-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.common-dialog-actions .bc-btn{width:100%;min-height:52px}}
+@media(max-width:620px){.photo-pickers{grid-template-columns:1fr}.photo-picker{min-height:52px}.common-dialog-actions{display:grid;grid-template-columns:1fr 1fr}.common-dialog-actions .bc-btn{width:100%;min-height:52px}}
 
 /* Mobile quick actions slide away while reading and return when scrolling stops. */
 .quick-actions-toggle{display:none}

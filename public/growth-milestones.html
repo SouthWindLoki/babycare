@@ -2,15 +2,18 @@
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f5ef"><title>成长里程碑 · 宝宝日常</title><link rel="stylesheet" href="/care-theme.css"><link rel="icon" type="image/svg+xml" href="/baby-favicon.svg"></head>
 <body class="milestone-page">
-<main class="milestone-shell">
-  <header class="milestone-header">
-    <a class="milestone-back bc-btn bc-btn-ghost" href="/" aria-label="返回首页">‹ <span>首页</span></a>
-    <div><p class="milestone-eyebrow">宝宝档案</p><h1>成长里程碑</h1><p id="milestone-baby-name" class="milestone-subtitle">记录宝宝第一次发生的时刻</p></div>
+<main class="shell milestone-shell">
+  <header class="topbar">
+    <button type="button" class="back-link bc-btn bc-btn-ghost" id="milestone-back">
+      <span class="action-icon" aria-hidden="true">←</span><span class="back-link-label">返回</span>
+    </button>
+    <h1 class="operation-brand">成长里程碑</h1>
   </header>
   <p id="milestone-status" class="milestone-status" role="status"></p>
   <section class="milestone-section pending-section" aria-labelledby="pending-title">
     <div class="milestone-section-heading"><div><h2 id="pending-title">待记录成就</h2><p>点击灰色卡片，补上实际发生的时间</p></div><span id="pending-count" class="milestone-count"></span></div>
     <div id="pending-grid" class="pending-grid"></div>
+    <button id="pending-toggle" type="button" aria-controls="pending-grid" aria-expanded="false" hidden>展开全部</button>
   </section>
   <section class="milestone-section timeline-section" aria-labelledby="recorded-title">
     <div class="milestone-section-heading"><div><h2 id="recorded-title">已记录</h2><p>按实际发生时间排列</p></div><span id="recorded-count" class="milestone-count"></span></div>
@@ -20,7 +23,7 @@
 </main>
 <dialog id="milestone-dialog" class="milestone-dialog" aria-labelledby="milestone-dialog-title">
   <form method="dialog" class="milestone-dialog-card" id="milestone-form">
-    <button class="milestone-dialog-close bc-btn" value="cancel" aria-label="关闭">×</button>
+    <button type="button" class="milestone-dialog-close bc-btn" data-cancel aria-label="关闭">×</button>
     <div id="milestone-dialog-art" class="milestone-dialog-art" aria-hidden="true"></div>
     <div class="milestone-dialog-copy"><p id="milestone-dialog-kicker" class="milestone-dialog-kicker"></p><h2 id="milestone-dialog-title"></h2><p id="milestone-dialog-age" class="milestone-dialog-age"></p></div>
     <label class="milestone-date-label" for="milestone-date">发生时间<input id="milestone-date" class="bc-input" type="date" required></label>
@@ -28,7 +31,7 @@
     <div class="milestone-dialog-actions"><button type="button" class="secondary-button bc-btn" value="cancel" data-cancel>取消</button><button type="button" class="danger-button bc-btn" id="milestone-delete" hidden>删除记录</button><button type="submit" class="primary-button bc-btn bc-btn-primary" id="milestone-submit">记录这个成就</button></div>
   </form>
 </dialog>
-<div id="milestone-toast" class="toast" role="status"></div>
-<script type="module" src="/growth-milestones.js?v=20261211"></script>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="/growth-milestones.js?v=20261215d"></script>
 </body>
 </html>

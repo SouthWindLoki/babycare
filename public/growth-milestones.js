@@ -4,6 +4,11 @@ import { completedMonths } from './nutrition.js';
 
 const state = { baby: null, records: [], mode: 'add', milestone: null };
 const $ = selector => document.querySelector(selector);
+$('#milestone-back').addEventListener('click', () => {
+  const sameOriginReferrer = document.referrer && new URL(document.referrer).origin === location.origin;
+  if (sameOriginReferrer && history.length > 1) history.back();
+  else location.replace('/#baby-profile');
+});
 const dialog = $('#milestone-dialog');
 const form = $('#milestone-form');
 const dateInput = $('#milestone-date');
@@ -28,15 +33,29 @@ function imageMarkup(milestone) {
   if (image) return `<img src="${image}?v=20261211" alt="" loading="eager">`;
   return `<span class="milestone-art-placeholder milestone-art-${milestone.tint}" aria-hidden="true"><span>✦</span></span>`;
 }
+const pendingToggle = $('#pending-toggle');
+function setPendingExpanded(expanded) {
+  pendingToggle.setAttribute('aria-expanded', String(expanded));
+  pendingToggle.textContent = expanded ? '收起' : '展开全部';
+}
+pendingToggle.addEventListener('click', () => {
+  const expanded = pendingToggle.getAttribute('aria-expanded') !== 'true';
+  setPendingExpanded(expanded);
+  if (!expanded) $('.pending-section').scrollIntoView({ block: 'nearest' });
+});
+
 function renderPending() {
   const recorded = new Set(state.records.map(record => record.milestoneId));
   const pending = growthMilestones.filter(item => !recorded.has(item.id));
   $('#pending-count').textContent = `${pending.length} 项`;
+  pendingToggle.hidden = pending.length <= 3;
+  if (pendingToggle.hidden) setPendingExpanded(false);
   $('#pending-grid').replaceChildren(...pending.map(milestone => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'milestone-mini-card milestone-pending-card';
     button.dataset.milestoneId = milestone.id;
+    button.setAttribute('aria-label', milestone.title);
     button.innerHTML = `${imageMarkup(milestone)}<strong>${milestone.title}</strong><small>待记录</small>`;
     button.addEventListener('click', () => openDialog(milestone, null));
     return button;
@@ -53,7 +72,7 @@ function renderTimeline() {
     const item = document.createElement('article');
     item.className = `milestone-event ${index % 2 ? 'milestone-event-right' : 'milestone-event-left'}`;
     item.dataset.milestoneId = milestone.id;
-    item.innerHTML = `<div class="milestone-event-card-wrap"><button class="milestone-mini-card milestone-recorded-card milestone-tone-${milestone.tint}" type="button"><span class="milestone-card-art">${imageMarkup(milestone)}</span><strong>${milestone.title}</strong><small>${formatDay(record.occurredOn)} · ${milestoneAge(record.occurredOn)}</small></button></div><span class="milestone-event-dot" aria-hidden="true"></span><div class="milestone-event-meta"><time datetime="${record.occurredOn}">${formatDay(record.occurredOn)}</time><span>${milestoneAge(record.occurredOn)}</span></div>`;
+    item.innerHTML = `<div class="milestone-event-card-wrap"><button class="milestone-mini-card milestone-recorded-card milestone-tone-${milestone.tint}" type="button"><span class="milestone-card-art">${imageMarkup(milestone)}</span><strong>${milestone.title}</strong><small>${formatDay(record.occurredOn)} · ${milestoneAge(record.occurredOn)}</small></button></div><span class="milestone-event-dot" aria-hidden="true"></span><div class="milestone-event-meta"><strong aria-hidden="true">${milestone.title}</strong><time datetime="${record.occurredOn}">${formatDay(record.occurredOn)}</time><span>${milestoneAge(record.occurredOn)}</span></div>`;
     item.querySelector('button').addEventListener('click', () => openDialog(milestone, record));
     timeline.append(item);
   });
@@ -61,7 +80,6 @@ function renderTimeline() {
 function render() {
   renderPending();
   renderTimeline();
-  $('#milestone-baby-name').textContent = state.baby?.name ? `${state.baby.name} · 记录宝宝第一次发生的时刻` : '记录宝宝第一次发生的时刻';
 }
 function openDialog(milestone, record) {
   state.mode = record ? 'edit' : 'add';
@@ -127,7 +145,7 @@ form.addEventListener('submit', async event => {
     submit.disabled = false;
   }
 });
-$('[data-cancel]').addEventListener('click', closeDialog);
+dialog.querySelectorAll('[data-cancel]').forEach(button => button.addEventListener('click', closeDialog));
 dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
 async function load() {
   try {

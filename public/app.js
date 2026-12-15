@@ -68,14 +68,58 @@ const isIPad = /iPad/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const mobileHome = window.matchMedia(isIPad ? 'all' : '(max-width: 620px)');
 const homeIntro = $('.home-intro');
+const profileDialog = $('#baby-profile');
+const milestoneLink = $('.profile-milestones');
+milestoneLink.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  history.replaceState({ ...history.state, returnToProfile: true }, '');
+});
+window.addEventListener('pageshow', () => {
+  const directProfile = location.hash === '#baby-profile';
+  if (!directProfile && !history.state?.returnToProfile) return;
+  const { returnToProfile, ...rest } = history.state || {};
+  history.replaceState(rest, '', directProfile ? location.pathname + location.search : location.href);
+  if (mobileHome.matches && !profileDialog.open) {
+    $('#profile-open').focus({ preventScroll: true });
+    profileDialog.showModal();
+  }
+  milestoneLink.focus({ preventScroll: true });
+});
+$('#profile-open').addEventListener('click', () => profileDialog.showModal());
+profileDialog.addEventListener('click', event => {
+  if (event.target !== profileDialog) return;
+  const bounds = profileDialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) {
+    profileDialog.close();
+  }
+});
+
+function renderMeasurement(element, value, unit, measuredOn) {
+  element.querySelector('strong').textContent = value ?? '未记录';
+  element.querySelector('small').textContent = value == null ? '' : unit;
+  const date = element.querySelector('.measurement-date');
+  if (!measuredOn) {
+    date.textContent = '';
+    return;
+  }
+  const [year, month, day] = measuredOn.split('-').map(Number);
+  const prefix = year === new Date().getFullYear() ? '' : `${year}年`;
+  date.textContent = `${prefix}${month}月${day}日`;
+}
+
 const taskReminders = $('.task-reminders');
 const observationReminder = $('#development-reminder');
 const observationForm = $('#development-observation-form');
 function syncMobileHome() {
   document.body.classList.toggle('mobile-home', mobileHome.matches);
   if (mobileHome.matches) {
+    profileDialog.append(milestoneLink);
     taskReminders.after(observationReminder, observationForm);
-  } else if (observationReminder.parentElement !== homeIntro) {
+  } else {
+    if (profileDialog.open) profileDialog.close();
+    $('.baby-summary').append(milestoneLink);
+    if (observationReminder.parentElement === homeIntro) return;
     homeIntro.append(observationReminder);
     homeIntro.after(observationForm);
   }
@@ -173,7 +217,17 @@ function render() {
   $('#today-label').textContent = new Intl.DateTimeFormat('zh-CN', {year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date());
   $('#dashboard-title').textContent = baby?.name || '宝宝';
   $('#brand-name').textContent = baby?.name ? `${baby.name}日常` : '宝宝日常';
-  $('#baby-age').textContent = babyAge(baby?.birthday) || '未填写';
+  const age = babyAge(baby?.birthday);
+  $('#baby-age').textContent = age || '未填写';
+  $('#profile-name').textContent = baby?.name || '未填写';
+  $('#profile-age span').textContent = age || '月龄未填写';
+  $('#profile-birthday').textContent = baby?.birthday
+    ? `${new Date(baby.birthday + 'T12:00:00').toLocaleDateString('zh-CN', { dateStyle: 'long' })}出生`
+    : '生日未填写';
+  const height = lengths[0];
+  const weight = weights[0];
+  renderMeasurement($('#profile-height'), height && height.length_mm / 10, 'cm', height?.measured_on);
+  renderMeasurement($('#profile-weight'), weight && weight.weight_grams / 1000, 'kg', weight?.measured_on);
   $('#baby-height').textContent = lengths.length ? `${(lengths[0].length_mm / 10).toFixed(1)} 厘米` : '未记录';
   $('#baby-weight').textContent = weights.length ? `${(weights[0].weight_grams / 500).toFixed(2)} 斤` : '未记录';
   const averageInterval=summary?.last24HoursAverageIntervalHours;

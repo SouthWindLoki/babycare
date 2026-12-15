@@ -14,7 +14,36 @@
     </div>
   </header>
   <section class="intro-row home-intro">
-    <p class="date-line" id="today-label"></p>
+    <div class="profile-date-row">
+      <p class="date-line" id="today-label"></p>
+      <button type="button" id="profile-open" class="profile-metal" aria-haspopup="dialog" aria-controls="baby-profile">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <rect x="1.5" y="4" width="21" height="16" rx="2"/><circle cx="8" cy="10" r="2.2"/>
+          <path d="M4.5 16a3.5 3.5 0 0 1 7 0M15 10h4m-4 4h4"/>
+        </svg>
+        宝宝档案
+      </button>
+    </div>
+    <dialog id="baby-profile" class="profile-metal" aria-labelledby="profile-title">
+      <header>
+        <h2 id="profile-title">宝宝档案</h2>
+        <form method="dialog"><button class="profile-close" aria-label="关闭宝宝档案" autofocus>×</button></form>
+      </header>
+      <div class="profile-identity">
+        <img src="/baby-favicon.svg" width="46" height="46" alt="">
+        <div>
+          <strong id="profile-name">未填写</strong>
+          <p id="profile-age"><span>月龄未填写</span> <span id="profile-birthday">生日未填写</span></p>
+        </div>
+      </div>
+      <section class="profile-growth">
+        <h3>最近成长记录</h3>
+        <dl>
+          <div id="profile-height"><dt>身高</dt><dd><strong>未记录</strong> <small></small></dd><dd class="measurement-date"></dd></div>
+          <div id="profile-weight"><dt>体重</dt><dd><strong>未记录</strong> <small></small></dd><dd class="measurement-date"></dd></div>
+        </dl>
+      </section>
+    </dialog>
     <article class="baby-summary" aria-labelledby="dashboard-title">
       <div class="baby-summary-identity">
         <img src="/baby-favicon.svg" alt="" width="48" height="48">
@@ -25,7 +54,9 @@
         <div><dt>身高</dt><dd id="baby-height">未记录</dd></div>
         <div><dt>体重</dt><dd id="baby-weight">未记录</dd></div>
       </dl>
-      <a class="baby-summary-milestones bc-btn bc-btn-ghost" href="/growth-milestones.html">成长里程碑 <span aria-hidden="true">→</span></a>
+      <a class="profile-metal profile-milestones" href="/growth-milestones.html">
+        <span aria-hidden="true">☆</span>成长里程碑
+      </a>
     </article>
   <aside class="development-reminder development-home-reminder" id="development-reminder" hidden aria-labelledby="development-reminder-title">
     <div><p class="development-eyebrow" id="development-reminder-status"></p><h4 id="development-reminder-title"></h4><p id="development-reminder-description"></p></div>
